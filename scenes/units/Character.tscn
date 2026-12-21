@@ -1,0 +1,14 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://src/players/visual_slots.gd" id="1"]
+[node name="Character" type="Node3D"]
+script = ExtResource("1")
+[node name="Body" type="Node3D" parent="."]
+[node name="Spine" type="Node3D" parent="Body"]
+position = Vector3(0,1,0)
+[node name="HeadSocket" type="Marker3D" parent="Body/Spine"]
+position = Vector3(0,0.65,-0.025)
+[node name="WeaponSocket" type="Marker3D" parent="Body/Spine"]
+position = Vector3(0.115,0.34,-0.485)
+[node name="BackSocket" type="Marker3D" parent="Body/Spine"]
+position = Vector3(0,0.27,0.165)
+[node name="ImportedRig" type="Node3D" parent="."]

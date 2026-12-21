@@ -1,0 +1,175 @@
+extends RefCounted
+# One physical input source, one viewport, one first-person weapon.
+const R = preload("res://src/roster.gd")
+var game
+var actor
+var cam
+var hand
+var hud
+var device := -1
+var index := 0
+var held := {}
+var mouse := false
+var tapped := false
+var pad_axes = [0.,0.,0.,0.,0.,0.]
+var shown_slot := -1
+var spectating
+var watching := false
+
+func layers(n,mask):
+	if n is GeometryInstance3D: n.layers = mask
+	for child in n.get_children(): layers(child,mask)
+
+func setup(match_node,unit,camera,display,pad,seat):
+	game = match_node
+	actor = unit
+	cam = camera
+	hud = display
+	device = pad
+	index = seat
+	hud.view = self
+	hud.configure_sight(actor.infected)
+	actor.human = true
+	spectating = actor
+	cam.environment = game.environment
+	cam.near = .018
+	cam.far = 180
+	cam.current = true
+	layers(actor.rig[0],2<<seat)
+	# Only hide the upper body in first person. Lower limbs use the world layer
+	# and the same hip, knee and boot geometry in all players' cameras.
+	for thigh in actor.rig[3]: layers(thigh,1)
+	cam.cull_mask = (31 & ~(2<<seat)) | (32<<seat)
+	refresh_model()
+	actor.animator.camera_pose(actor,cam,hand,1.)
+
+func refresh_model():
+	if is_instance_valid(hand): hand.free()
+	shown_slot = actor.slot
+	hand = game.models.viewmodel(cam,actor.weapon_id())
+	hand.position = Vector3(0,-.46,-.55)
+	layers(hand,32<<index)
+	if not actor.infected:
+		var socket = actor.rig[7]
+		for child in socket.get_children(): child.free()
+		game.models.weapon(socket,actor.weapon_id()).scale *= .77
+		layers(socket,2<<index)
+
+func clear_inputs():
+	mouse = false
+	tapped = false
+	held.clear()
+	pad_axes.fill(0.)
+	actor.sprinting = false
+	actor.hold = false
+	actor.interact_time = 0.
+
+func turn(delta):
+	var factor = game.settings.ads*.01 if actor.zoom else 1.
+	actor.rotation.y -= delta.x*factor
+	actor.pitch = clampf(actor.pitch-delta.y*factor*(-1 if game.settings.invert else 1),-1.4,1.4)
+	actor.animator.aim_motion(delta)
+
+func input(e):
+	if actor.hp<=0 or actor.vault>0: return
+	var k = -1
+	var b = -1
+	var alt = device==-2
+	if e is InputEventJoypadMotion or e is InputEventJoypadButton:
+		if e.device!=device: return
+		if e is InputEventJoypadMotion:
+			if e.axis<6: pad_axes[e.axis] = e.axis_value
+			return
+		b = e.button_index
+	else:
+		if device>=0: return
+		if e is InputEventMouseMotion:
+			if not alt and not actor.hacking: turn(e.relative*.00045*game.settings.sensitivity)
+			return
+		if e is InputEventMouseButton and not alt:
+			if e.button_index==MOUSE_BUTTON_LEFT:
+				mouse = e.pressed
+				tapped = tapped or mouse
+			if e.button_index==MOUSE_BUTTON_RIGHT: held["aim"] = e.pressed
+			return
+		if not e is InputEventKey or e.echo: return
+		k = e.physical_keycode
+		held[k] = e.pressed
+	var interact = b==JOY_BUTTON_X or k==(KEY_ENTER if alt else KEY_E)
+	if interact:
+		actor.hold = e.pressed
+		if e.pressed:
+			actor.interact_time = 0
+			if actor.hacking: game.puzzle(actor)
+			elif not game.near_goal(actor) and not actor.patient: game.reload_gun(actor)
+		elif actor.interact_time<.34 and not actor.hacking and not actor.patient: game.reload_gun(actor)
+	if not e.pressed: return
+	if actor.hacking:
+		if b==JOY_BUTTON_B or k==KEY_ESCAPE: actor.hacking = false
+		return
+	if k==KEY_R and not alt: game.reload_gun(actor)
+	if b==JOY_BUTTON_Y or k==(KEY_O if alt else KEY_F):
+		if not actor.infected and actor.switch_time<=0:
+			actor.switch_time = .52
+			actor.switch_pending = true
+			actor.reload_left = 0
+			game.audio("swap")
+	if b==JOY_BUTTON_LEFT_STICK or k==(KEY_U if alt else KEY_SHIFT): actor.sprinting = true
+	if b==JOY_BUTTON_LEFT_SHOULDER or k==(KEY_P if alt else KEY_Q): game.skill(actor)
+	if b==JOY_BUTTON_B or k==(KEY_M if alt else KEY_CTRL): game.mobility.duck(actor)
+	if b==JOY_BUTTON_A or k==(KEY_Y if alt else KEY_SPACE): game.mobility.jump(actor)
+
+func stick(offset):
+	var v = Vector2(pad_axes[offset],pad_axes[offset+1])
+	var dead = game.settings.deadzone*.01
+	return v.normalized()*pow(clampf((v.length()-dead)/(1.-dead),0,1),1.42)
+
+func keys(left,right,up,down):
+	return Vector2(int(held.get(right,false))-int(held.get(left,false)),int(held.get(down,false))-int(held.get(up,false)))
+
+func control(dt):
+	var a = actor
+	var v = stick(0)
+	var look = stick(2)
+	var shoot = mouse or tapped or pad_axes[5]>.32
+	if device==-1: v = keys(KEY_A,KEY_D,KEY_W,KEY_S)
+	if device==-2:
+		v = keys(KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN)
+		look = keys(KEY_J,KEY_L,KEY_I,KEY_K)
+		shoot = held.get(KEY_H,false)
+	var selected_patient = game.squad.rescue_target(game,a,2.35)
+	if selected_patient!=a.patient: a.saving = 0.
+	a.patient = selected_patient
+	if a.hold and a.patient:
+		shoot = false
+		v = Vector2.ZERO
+	if a.hold:
+		a.interact_time += dt
+		if not a.patient and game.near_goal(a) and not game.door_open and not a.hacking and a.interact_time>.34:
+			game.puzzle(a)
+	a.zoom = not a.hacking and not a.infected and a.switch_time<=0 and a.reload_left<=0 and (pad_axes[4]>.32 or held.get("aim",false) or device==-2 and held.get(KEY_N,false))
+	if a.low or v.length()<.13 or a.zoom or shoot or a.hacking or a.reload_left>0: a.sprinting = false
+	if not a.hacking: turn(look*dt*(1.4+.36*game.settings.sensitivity))
+	var dir = a.basis*Vector3(v.x,0,v.y).limit_length()
+	game.move_actor(a,Vector3.ZERO if a.hacking else dir*(1.55 if a.sprinting else (.67 if a.zoom else 1.)),dt)
+	if a.vault<=0 and not a.hacking and not (game.door_open and game.near_goal(a) and a.hold) and shoot:
+		game.attack(a,-(a.basis*Basis(Vector3.RIGHT,a.pitch)).z)
+	tapped = false
+	if a.hacking: a.phase += dt*(.63+a.locks*.093)
+	if a.last_step<=0 and v.length()>.7 and a.is_on_floor():
+		game.audio("step",null,-13)
+		a.last_step = .24 if a.sprinting else .36
+	a.last_step -= dt
+
+func update(dt):
+	if actor.slot!=shown_slot: refresh_model()
+	if actor.hp<=0 and actor.animator.age>.82:
+		for a in game.soldiers:
+			if a.team==actor.team and a.hp>0:
+				spectating = a
+				watching = true
+				cam.position = a.eye()+a.basis.z*2.+Vector3.UP*.65
+				cam.look_at(a.eye()-a.basis.z*4.)
+				hand.visible = false
+				return
+	actor.animator.camera_pose(actor,cam,hand,dt)

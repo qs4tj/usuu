@@ -1,0 +1,44 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/cinematics/strike.gd" id="1"]
+[ext_resource type="Script" path="res://src/cinematics/letterbox.gd" id="2"]
+
+[sub_resource type="Animation" id="Finale"]
+resource_name = "detonate"
+length = 13.6
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:playhead")
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 13.6),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 13.6]
+}
+
+[sub_resource type="AnimationLibrary" id="Cues"]
+_data = {&"detonate": SubResource("Finale")}
+
+[node name="Strike" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Timeline" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("Cues")}
+
+[node name="Shots" type="Node3D" parent="."]
+[node name="Trigger" type="Camera3D" parent="Shots"]
+[node name="Approach" type="Camera3D" parent="Shots"]
+[node name="Vault" type="Camera3D" parent="Shots"]
+[node name="Reaction" type="Camera3D" parent="Shots"]
+[node name="LastLook" type="Camera3D" parent="Shots"]
+[node name="Aerial" type="Camera3D" parent="Shots"]
+
+[node name="Cinema" type="CanvasLayer" parent="."]
+layer = 2
+[node name="Frame" type="Control" parent="Cinema"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2")

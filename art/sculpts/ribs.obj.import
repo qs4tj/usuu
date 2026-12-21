@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://ce3l34re62dyg"
+path="res://.godot/imported/ribs.obj-00e35b4ec1cfa559b38cb228bb44643c.mesh"
+
+[deps]
+
+files=["res://.godot/imported/ribs.obj-00e35b4ec1cfa559b38cb228bb44643c.mesh"]
+
+source_file="res://art/sculpts/ribs.obj"
+dest_files=["res://.godot/imported/ribs.obj-00e35b4ec1cfa559b38cb228bb44643c.mesh", "res://.godot/imported/ribs.obj-00e35b4ec1cfa559b38cb228bb44643c.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
