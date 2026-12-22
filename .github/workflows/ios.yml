@@ -39,7 +39,7 @@ jobs:
         shell: bash
         run: |
           xcodebuild -project "$RUNNER_TEMP/ios/SoldiersVsZombies.xcodeproj" \
-            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -scheme SoldiersVsZombies -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/derived" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           shopt -s nullglob
