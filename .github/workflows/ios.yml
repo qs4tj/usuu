@@ -5,7 +5,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   ios:
@@ -63,3 +63,12 @@ jobs:
           name: Soldiers-vs-Zombies-iOS
           path: ${{ runner.temp }}/Soldiers-vs-Zombies.ipa
           if-no-files-found: error
+
+      - name: Publish verified IPA to the private repository
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag="ios-${GITHUB_RUN_ID}"
+          gh release create "$tag" "$RUNNER_TEMP/Soldiers-vs-Zombies.ipa"             --target "$GITHUB_SHA" --title "Unsigned iOS build $GITHUB_RUN_NUMBER"             --notes "Built with Xcode from $GITHUB_SHA. Passed resource and gameplay checks on the app's bundled game data."             --prerelease
