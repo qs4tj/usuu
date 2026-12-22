@@ -49,6 +49,7 @@ func isolate_body():
 	# Only hide the upper body in first person. Lower limbs use the world layer
 	# and the same hip, knee and boot geometry in all players' cameras.
 	for thigh in actor.rig[3]: layers(thigh,1)
+	for leg in actor.rig[0].leg_meshes: leg.layers = 1
 	cam.cull_mask = (31 & ~(2<<seat)) | (32<<seat)
 
 func role_keys():
@@ -66,16 +67,20 @@ func select_role(e):
 	var base = 4 if actor.infected else 0
 	var choice = pending if pending>=0 else actor.id
 	choice = base+posmod(choice+direction,4)
+	choose_role(choice)
+
+func choose_role(choice):
+	if choice<0 or choice>7 or (choice>=4)!=actor.infected: return
 	pending = choice if choice!=actor.id else -1
 	if game.versus: game.deathmatch.roles[index] = choice
 	else: game.seats[index] = choice
 	role_hint = 2.5
-	if game.state=="intro": apply_role()
+	if game.state=="intro" or game.state=="pause" and game.pause_origin=="intro": apply_role()
 	game.audio("tick")
 
 func apply_role():
 	if pending<0: return
-	if game.state=="intro" and not game.versus:
+	if (game.state=="intro" or game.state=="pause" and game.pause_origin=="intro") and not game.versus:
 		for bot in game.soldiers:
 			if bot.id==pending and not bot.human:
 				bot.equip_role(actor.id)
@@ -96,6 +101,7 @@ func refresh_model():
 		var socket = actor.rig[7]
 		for child in socket.get_children(): child.free()
 		game.models.weapon(socket,actor.weapon_id()).scale *= .77
+		actor.rig[3][1].get_node("Holstered").visible = actor.weapon_id()<8
 		layers(socket,2<<index)
 
 func clear_inputs():
@@ -213,9 +219,52 @@ func control(dt):
 	if a.animator.footfall and a.is_on_floor() and a.slide<=0:
 		game.audio("step",null,-13)
 
+var death_view := false
+var death_target := Vector3.ZERO
+var death_back := Vector3.BACK
+
+func show_fall(dt):
+	var rag = actor.fall_rig
+	var t = rag.age
+	if not death_view:
+		death_view=true
+		death_back=actor.global_basis.z.slide(Vector3.UP).normalized()
+		death_target=rag.focus()
+	watching=false
+	spectating=actor
+	hand.hide()
+	cam.cull_mask=31
+	death_target=death_target.lerp(rag.focus(),1.-exp(-dt*15.))
+	var point=death_target+Vector3.UP*.1
+	var rise=smoothstep(.0,.58,t)
+	var offset=death_back*(1.94+rise*.32)+Vector3.UP*(.65+.63*rise)
+	var eye=point+offset+actor.basis.x*(.39+.35*rise)
+	# Leave clearance beside the lens when passing a doorway or container.
+	var clearance=1.
+	for lateral in [0.,.24,-.24]:
+		var shift=actor.basis.x*lateral
+		var wall=game.ray_line(point+shift,eye+shift)
+		if wall: clearance=minf(clearance,(wall.position-shift).distance_to(point)/point.distance_to(eye))
+	if clearance<1.:
+		eye = point.lerp(eye,clearance*.91)
+		if eye.distance_to(point)<1.24:
+			var high=point+Vector3.UP*2.28+death_back*.38
+			var ceiling=game.ray_line(point,high)
+			if ceiling: high=ceiling.position.lerp(point,.1)
+			if high.distance_to(point)>eye.distance_to(point): eye=high
+	if eye.distance_to(point)>.035:
+		cam.look_at_from_position(eye,point,Vector3.UP if absf(eye.direction_to(point).y)<.999 else death_back)
+	cam.fov=lerpf(cam.fov,61.,1.-exp(-dt*12.))
+
 func update(dt):
 	role_hint = maxf(0.,role_hint-dt)
 	if actor.slot!=shown_slot: refresh_model()
+	if actor.hp<=0 and actor.fall_rig and not actor.aided() and (game.versus or actor.fall_rig.age<2.35 or not game.soldiers.any(func(unit): return unit.team==actor.team and unit.hp>0)):
+		show_fall(dt)
+		return
+	if death_view:
+		death_view=false
+		cam.cull_mask=(31 & ~(2<<index)) | (32<<index)
 	if actor.aided():
 		watching = false
 		spectating = actor

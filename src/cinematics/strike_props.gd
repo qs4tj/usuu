@@ -27,9 +27,11 @@ func build(g,id):
 	m.part(button,Vector3.ZERO,Vector3(.168,.068,.168),RED,"c",Vector3(90,0,0))
 	m.part(button,Vector3(0,0,.032),Vector3(.16,.025,.16),RED,"o")
 	glove = m.pivot(base)
-	m.sculpt(glove,"hand","24262b:fabric_leather_02")
-	m.sculpt(glove,"fore",g.R.CLOTH[id],Vector3(0,.263,0))
-	m.part(glove,Vector3(0,.039,0),Vector3(.128,.061,.123),"1b2026:fabric_leather_02","c")
+	var hand = m.kit(glove,"TriggerGlove",id)
+	hand.rotation.x = -PI*.5
+	hand.position = Vector3(-.028,-.072,.022)
+	m.kit(glove,"Fore",id).position.y = .263
+	m.kit(glove,"Cuff",id).rotation.x = -PI*.5
 	beacon = g.lamp(Vector3(.49,1.88,-19.42),"ff2911",1.3,3.)
 	for s in [-1,1]:
 		var leaf = m.pivot(self,Vector3(0,1.5,-15.17))

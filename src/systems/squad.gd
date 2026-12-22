@@ -32,6 +32,7 @@ func rescue(g,a,dt):
 	if a.saving<a.rescue_duration(): return true
 	for v in g.views:
 		if v.actor==b: v.apply_role()
+	b.clear_fall()
 	b.rescuer = null
 	b.rise = .56
 	g.mobility.posture(b,false)

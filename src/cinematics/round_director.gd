@@ -104,6 +104,10 @@ func ending(dt):
 	g.ending_time += dt
 	var t = g.ending_time
 	if t<BLACK:
+		for unit in g.soldiers:
+			if unit.fall_rig: unit.fall_rig.tick(dt)
+		for v in g.views:
+			if v.actor.fall_rig: v.show_fall(dt)
 		g.environment.adjustment_saturation = normal_saturation*(1.-smoothstep(.05,1.,t))
 		fade = smoothstep(.96,1.48,t)
 	elif not has_replay:

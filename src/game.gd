@@ -296,13 +296,24 @@ func setup_screens(count):
 
 func _input(e):
 	if not is_node_ready() or state=="loading": return
+	if state in ["play","intro"] and e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_START:
+		for v in views:
+			if v.device==e.device:
+				pause_match(v.index)
+				return
+		pause_match()
+		return
 	if state=="intro":
+		if e is InputEventKey and e.pressed and e.physical_keycode==KEY_ESCAPE:
+			pause_match()
+			return
 		for v in views: v.select_role(e)
 		return
 	if state=="strike":
 		strike.handle(e)
 		return
 	if state!="play":
+		if state=="pause" and (e is InputEventJoypadButton or e is InputEventJoypadMotion) and views[paused_seat].device>=0 and e.device!=views[paused_seat].device: return
 		if state!="ending": ui.handle(e)
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_ESCAPE:
@@ -312,19 +323,30 @@ func _input(e):
 				v.actor.hold = false
 				return
 		pause_match()
-	elif e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_START:
-		pause_match()
 	else:
 		for v in views: v.input(e)
 
-func pause_match():
+var paused_seat := 0
+var pause_origin := "play"
+func pause_match(seat=0):
+	paused_seat = clampi(seat,0,maxi(views.size()-1,0))
+	pause_origin = state
+	if pause_origin=="intro": director.hide()
 	state = "pause"
+	for unit in soldiers:
+		if unit.fall_rig: unit.fall_rig.set_paused(true)
 	for v in views: v.clear_inputs()
 	ui.show_page("pause")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func resume_match():
+	for unit in soldiers:
+		if unit.fall_rig and unit.fall_rig.age<2.48: unit.fall_rig.set_paused(false)
 	ui.hide()
+	if state=="pause" and pause_origin=="intro":
+		state="intro"
+		director.show()
+		return
 	state = "play"
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -650,6 +672,8 @@ func on_kill(a,t):
 	t.switch_time = 0.
 	t.switch_pending = false
 	t.sprinting = false
+	t.fall_from(a.global_position)
+	if state=="play" and t.fall_rig: director.replay.fall_samples=t.fall_rig.recording
 	t.rush = 0.
 	t.velocity = Vector3.ZERO
 	t.recovery = 0.
@@ -707,9 +731,9 @@ func attack(a,forward):
 	if a.human or a.shots%6==1: soldier_line(a)
 	if a.ammo==0: reload_gun(a)
 	var spread = [.013,.083,.023,.004,0.,0.,0.,0.,.018,.011,.03,.009][id]
+	var kick = [.044,.111,.026,.132,0.,0.,0.,0.,.076,.128,.031,.047][id]
+	a.animator.shot(kick)
 	if human:
-		var kick = [.044,.111,.026,.132,0.,0.,0.,0.,.076,.128,.031,.047][id]
-		a.animator.shot(kick)
 		a.pitch = clampf(a.pitch+kick*(.15 if a.zoom else .29),-1.4,1.4)
 		a.rotation.y += a.rng.randf_range(-.08,.08)*kick
 		buzz(a,minf(.95,.18+kick*6.),minf(a.recovery,.16))
@@ -796,7 +820,9 @@ func bot(a,dt):
 			if a.progress==0 or a.id%4!=1: attack(a,face)
 			if state!="play": return
 			if a.infected: dir = Vector3.ZERO
-	if face.length()>.01: a.rotation.y = atan2(-face.x,-face.z)
+	if face.length()>.01:
+		var goal_yaw = atan2(-face.x,-face.z)
+		a.rotation.y = rotate_toward(a.rotation.y,goal_yaw,dt*(10. if a.target else 6.8))
 	move_actor(a,dir,dt)
 
 func skill_direction(a,distance):

@@ -136,7 +136,9 @@ The Zombies scoreboard ranks all eight actors by damage, eliminations, revives a
 
 The headshot multiplier is exported on DamageSystem in main.tscn and defaults to 2.5. On an actual headshot the shooter gets a 65 ms local simulation hold, micro shake and a skull tween. Other players keep moving. Replace the texture on HUD/CrackedSkull to change the art.
 
-The four soldiers use articulated mesh parts from art/taskforce/fieldkit.glb. The file is a parts library, assembled by src/rig.gd and shaded by src/players/fieldkit.gdshader. Open the game to see the poses, surface finishes and equipment. Zombies still use the art/sculpts OBJ library. To rebuild the new meshes from the project root, run python3 tools/taskforce.py with NumPy and SciPy installed and let Godot reimport the GLB. Normal play only needs the shipped assets.
+The four soldiers and four infected use the 42-bone skeleton and weighted meshes in `art/taskforce/personnel.glb`. The firearm assemblies and first-person parts are in `art/taskforce/fieldkit.glb`. Godot applies the active skin, camouflage and cloth and metal maps in `src/rig.gd` and `src/players/fieldkit.gdshader`. The Blender studio uses procedural materials and separate lighting.
+
+To rebuild from the project root, run `blender -b -t 2 --python-exit-code 1 -P tools/sentinel.py -- ../Sentinel` with Blender 4.3.2, NumPy and SciPy in Blender's Python. Keep `tools/surface.py` and `tools/cranial.npz` beside the script. The output includes Sentinel.blend, three studio images and two GLBs. Copy both GLBs to `art/taskforce/` and let Godot reimport. Normal play needs only the shipped assets. Use Pose Mode on an individual armature to adjust the studio poses. Enable viewport overlays to see bones. The hidden First person parts collection contains the standalone viewmodel pieces in their local coordinates. The right wrist holds the primary socket and the right thigh carries the backup. In Godot the weapon drives the arm targets through the existing grip solver.
 
 The existing character adapter also accepts a skinned replacement. Use scenes/units/Character.tscn to assign an optional imported GLB or glTF PackedScene. Use meter units and a forward direction of -Z. Assign grip_bone and head_bone to the imported Skeleton3D's actual bone names and calibrate the two offsets. The adapter uses BoneAttachment3D and searches for an AnimationPlayer with clips named idle, walk, sprint, ads, fire, reload, swap, hack, flinch, down and ability. Supply compatible, retargeted clips for the new skeleton. The fallback rig remains available if the required bones are absent.
 
@@ -165,3 +167,20 @@ godot --headless --export-pack "Desktop data" ../Soldiers-vs-Zombies-Outbreak.pc
 ```
 
 tools/outbreak_film.gd stages a walkthrough for Godot Movie Maker. It triggers the real opening skip, operator swap and alternate ending. It places the player at the core with the interaction completed to preview the sequence. tools/infected_stills.gd captures selected shots. tools/user_media.py rebuilds media from the original supplied ZIP using FFmpeg. The ZIP itself is not needed to play.
+
+
+## Kinetic movement
+
+The body controller drives the eight playable roles at runtime. The two-bone hand solver follows the weapon after the shoulders move. The first-person camera and sleeves share the same footfall timing. The rescuer and the downed character share the in-game rescue clock. Movement changes are visual. Damage values, the rescue duration, movement speed and slide distance use the existing rules.
+
+Run `godot --headless --fixed-fps 60 -s tools/kinetic_test.gd` and `godot --headless --fixed-fps 60 -s tools/movement_test.gd` after a first editor import. The motion test measures the upper-arm pivot relative to the ribcage at 30, 60 and 120 Hz.
+
+The Blender file is an editable demonstration of the same joint poses on Falcon, Fang and Spark. Play frames 1 through 245 at 20 fps. The game calculates motion from the live inputs. Changes to Blender keys do not automatically change the Godot controller. To re-record, use `godot --resolution 512x512 --audio-driver Dummy --script tools/record_motion.gd -- /absolute/output/folder` with a working graphics display. Append `movie` to save every camera frame instead of the pose trace and stills. To bake a new trace to a clean copy of the Sentinel studio, use `blender -b ../Blender/Sentinel.blend -t 2 --python-exit-code 1 -P tools/bake_motion.py -- /absolute/output/folder/take.json`.
+
+## Stride update
+
+Press Start / Options (Esc on a keyboard) and choose Change Character. Pick a role on the same side. The controller that paused the match owns the selection. Before deployment, confirming takes effect immediately. During play, the new kit is queued for respawn, revival or the next round. Selecting the active role clears the queue.
+
+The default character and weapon libraries are art/taskforce/personnel.glb and fieldkit.glb. The old separate body and weapon meshes are excluded from exports. The environment still uses the wreck prop. Movement blends four Blender-authored paths with a two-link leg solve, upper body follow-through and hand placement. Run `blender -b -P tools/stride_curves.py -- /absolute/output/folder` and copy the generated stride_data.gd into src/players after editing the curves in the Python source. Stride.blend is the recorded pose study and SoleCurves.blend holds the foot paths.
+
+The death camera follows the physical chest and pelvis. An 11-body articulated rig drives the skinned bones. Final Kill retains a short local bone trace for the last elimination. Run `godot --headless --fixed-fps 60 -s tools/stride_test.gd` to check two controller seats, both factions, pause, camera recovery, playback and revival.

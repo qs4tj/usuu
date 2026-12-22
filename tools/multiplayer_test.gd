@@ -51,7 +51,7 @@ func run():
 	for i in 178: await physics_frame
 	check(b.hp>0 and b.protect>0 and b.body_box.collision_layer==16 and not g.views[1].watching,"respawn")
 	g.pause_match()
-	g.ui.selected = 1
+	g.ui.selected = g.ui.rows().find("RESTART MATCH")
 	g.ui.confirm()
 	while g.state in ["loading","intro"]: await process_frame
 	check(d.scores==[0,0] and g.views.size()==2 and g.versus,"restart")

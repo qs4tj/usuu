@@ -10,7 +10,7 @@ const INK = Color("0a0c0e")
 const PAGES = {"home":["MULTIPLAYER","ZOMBIES","SETTINGS","TROPHIES"],
 	"multiplayer":["ONLINE","LOCAL","BACK"],
 	"menu":["SOLO GAME","LOCAL SPLIT SCREEN","OPERATOR","ARENA","FIELD MANUAL","SETTINGS","TROPHIES"],
-	"pause":["RESUME","RESTART MATCH","SETTINGS","MAIN MENU"],
+	"pause":["RESUME","CHANGE CHARACTER","RESTART MATCH","SETTINGS","MAIN MENU"],
 	"end":["PLAY AGAIN","MAIN MENU"],
 	"settings":["GRAPHICS","FOV","MASTER VOLUME","AMBIENCE","SENSITIVITY","INVERT Y","CAMERA SHAKE","SOUND & ACCESS","CONTROLLER","BACK"],
 	"access":["MUSIC","RADIO","SUBTITLES","HUD SCALE","BRIGHT RETICLE","STRIKE FLASH","BACK"],
@@ -22,9 +22,11 @@ const MAP_ART = [preload("res://art/previews/village.png"),preload("res://art/pr
 const EXTRA = {"access":[["music",0,10,1],["voice",0,10,1],["subtitles",0,1,1],["size",85,115,5],["contrast",0,1,1],["flash",0,1,1]],
 	"pad":[["rumble",0,1,1],["triggers",0,1,1],["deadzone",6,30,2],["ads",20,80,2],["assist",0,100,10]]}
 const SETTINGS = ["graphics","fov","volume","ambience","sensitivity","invert","shake"]
-const TITLES = {"menu":"ZOMBIES","settings":"SETTINGS","pause":"PAUSED","local":"LOCAL PARTY","help":"FIELD MANUAL","challenge":"FEATURED","operator":"ARMORY","arena":"ARENA","pad":"CONTROLLER","access":"SOUND & ACCESS"}
+const TITLES = {"roster":"CHANGE CHARACTER","menu":"ZOMBIES","settings":"SETTINGS","pause":"PAUSED","local":"LOCAL PARTY","help":"FIELD MANUAL","challenge":"FEATURED","operator":"ARMORY","arena":"ARENA","pad":"CONTROLLER","access":"SOUND & ACCESS"}
 const LIMITS = [[0,1,1],[60,100,5],[0,10,1],[0,10,1],[1,10,1],[0,1,1],[0,1,1]]
 var game
+var role_preview
+var roster_base := 0
 var page = "menu"
 var previous = "menu"
 var selected = 0
@@ -40,6 +42,7 @@ func _ready():
 	add_child(archive)
 
 func rows():
+	if page=="roster": return R.CALL.slice(roster_base,roster_base+4)
 	if page=="mp_local":
 		var entries = ["START MATCH","PLAYERS","TEAM SIZE","ARENA"]
 		for i in game.deathmatch.count: entries.append("PLAYER 0"+str(i+1))
@@ -54,12 +57,22 @@ func rows():
 	return PAGES.get(page,[])
 
 func show_page(to):
+	if role_preview:
+		role_preview.free()
+		role_preview=null
 	page = to
 	hint_time = 0
 	if to in ["home","menu"]: game.versus = false
 	if game and game.backdrop and (to=="operator" or game.backdrop.preview_id>=0):
 		game.backdrop.inspect_operator(game.seats[0] if to=="operator" else -1,game.career)
 	selected = 1 if page=="multiplayer" else 0
+	if page=="roster":
+		var v=game.views[game.paused_seat]
+		roster_base=4 if v.actor.id>=4 else 0
+		selected=(v.pending if v.pending>=0 else v.actor.id)-roster_base
+		role_preview=preload("res://src/ui/role_preview.gd").new()
+		add_child(role_preview)
+		update_role()
 	cursor = selected
 	if page in ["multiplayer","mp_local"] and game.backdrop:
 		game.backdrop.inspect_operator(game.deathmatch.roles[0],game.career)
@@ -108,6 +121,9 @@ func value(i):
 	return ""
 
 func change(dir):
+	if page=="roster":
+		nav(dir)
+		return
 	if page=="mp_local":
 		game.deathmatch.adjust(selected,dir)
 		preview_seat()
@@ -138,6 +154,11 @@ func change(dir):
 	game.audio("tick")
 
 func back():
+	if page=="roster":
+		show_page("pause")
+		selected=1
+		cursor=1
+		return
 	if page in EXTRA: show_page("settings")
 	elif page=="pause": game.resume_match()
 	elif page=="settings": show_page(previous)
@@ -153,6 +174,11 @@ func local():
 
 func confirm():
 	game.audio("accept")
+	if page=="roster":
+		game.views[game.paused_seat].choose_role(roster_base+selected)
+		show_page("pause")
+		game.resume_match()
+		return
 	var label = rows()[selected]
 	if page=="mp_local" and label not in ["BACK","START MATCH"]:
 		change(1)
@@ -189,13 +215,20 @@ func confirm():
 		"TROPHIES": archive.show()
 		"FIELD MANUAL": show_page("help")
 		"BACK": back()
+		"CHANGE CHARACTER": show_page("roster")
 		"RESUME": game.resume_match()
 		"RESTART MATCH","PLAY AGAIN": game.transition_to(game.views.size())
 		"MAIN MENU": game.transition_to(0)
 		_: change(1)
 
+func update_role():
+	if not role_preview: return
+	var v=game.views[game.paused_seat]
+	role_preview.show_role(game,roster_base+selected,v.actor.team if game.versus else -1)
+
 func nav(by):
 	selected = posmod(selected+by,rows().size())
+	update_role()
 	preview_seat()
 	game.audio("tick")
 
@@ -227,6 +260,7 @@ func handle(e):
 		if j>=0 and j<rows().size() and p.x>28 and p.x<(628 if page=="mp_local" else (470 if page in ["home","multiplayer"] else 548)):
 			if selected!=j: game.audio("tick")
 			selected = j
+			update_role()
 			preview_seat()
 			if clicked:
 				if not value(j).is_empty() and p.x<(315 if page=="mp_local" else 403): change(-1)
@@ -326,6 +360,7 @@ func party():
 func _draw():
 	if not game: return
 	var infected = not game.versus and page not in ["home","multiplayer","mp_local"] and game.seats[focused_seat()]>=4
+	if page=="roster": infected=roster_base==4
 	ORANGE = Color("adf04b") if infected else Color("ff812a")
 	FIRE = Color("60cda8") if infected else Color("fd5515")
 	for i in 94:
@@ -335,6 +370,7 @@ func _draw():
 		front()
 		return
 	if page not in ["menu","local","operator"]: box(0,0,1440,810,Color("02060aba"))
+	if page=="roster": draw_roster()
 	if page=="operator": armory()
 	if page=="arena": map_selection()
 	if page in EXTRA: controls_note()
@@ -440,6 +476,27 @@ func map_selection():
 		draw_texture_rect_region(MAP_ART[j],Rect2(x,506,362,140),Rect2(0,112,1280,495))
 		draw_rect(Rect2(x,506,362,140),ORANGE if j==id else DIM,false,3 if j==id else 1)
 		text(x,679,"0"+str(j+1)+"    /    "+R.MAPS[j].to_upper(),22,ORANGE if j==id else WHITE,true)
+
+func draw_roster():
+	var v=game.views[game.paused_seat]
+	var id=roster_base+selected
+	box(0,0,1440,757,Color("090f18bc"))
+	box(52,121,266,4,ORANGE)
+	text(54,164,"PLAYER  0%d     /     %s"%[v.index+1,R.faction(id).to_upper()],24,ORANGE,true)
+	text(54,203,"ACTIVE    "+R.CALL[v.actor.id]+"      /      QUEUED    "+(R.CALL[v.pending] if v.pending>=0 else "NONE"),20,DIM,true)
+	box(420,302,340,181,Color("070d15ee"))
+	box(420,302,340,3,ORANGE)
+	text(439,347,R.STYLE[id].to_upper(),26,WHITE,true)
+	text(439,389,R.weapon_label(id),24,DIM)
+	text(439,429,R.SKILL[id],22,ORANGE,true)
+	text(439,461,"%d HP"%R.HP[id],21,WHITE,true)
+	var note = "EQUIP BEFORE DEPLOYMENT" if game.pause_origin=="intro" else ("EQUIP ON RESPAWN" if game.versus else "EQUIP ON REVIVE OR NEXT ROUND")
+	if id==v.actor.id: note="KEEP CURRENT CHARACTER"
+	text(54,557,note,24,ORANGE,true)
+	text(54,601,R.INFO[id],23,WHITE)
+	line(Vector2(814,704),Vector2(1308,704),Color("728395"),1.)
+	text(818,738,"0%d    /    04"%(selected+1),21,ORANGE,true)
+	text(1305,738,R.CALL[id],26,WHITE,true,true)
 
 func scoreboard():
 	var c = game.career

@@ -47,6 +47,14 @@ jobs:
           [[ "${#apps[@]}" == 1 ]]
           mkdir -p "$RUNNER_TEMP/package/Payload"
           ditto "${apps[0]}" "$RUNNER_TEMP/package/Payload/$(basename "${apps[0]}")"
+          packs=("$RUNNER_TEMP/package"/Payload/*.app/*.pck)
+          [[ "${#packs[@]}" == 1 ]]
+          mkdir -p "$RUNNER_TEMP/verify"
+          cp tools/{ios_pack_test,stride_test,movement_test}.gd "$RUNNER_TEMP/verify/"
+          cd "$RUNNER_TEMP/verify"
+          for test in ios_pack stride movement; do
+            Godot --headless --main-pack "${packs[0]}" --fixed-fps 60 --script "$PWD/${test}_test.gd"
+          done
           cd "$RUNNER_TEMP/package"
           ditto -c -k --keepParent Payload "$RUNNER_TEMP/Soldiers-vs-Zombies.ipa"
           unzip -tq "$RUNNER_TEMP/Soldiers-vs-Zombies.ipa"

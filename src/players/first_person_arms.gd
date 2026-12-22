@@ -43,7 +43,7 @@ static func reload_angles(t:float) -> Vector3:
 	var rack = smoothstep(.59,.715,t)-smoothstep(.84,.99,t)
 	return Vector3(.45*lift+.37*rack, .075*lift+.19*rack, -1.02*lift+.61*rack)
 
-func pose(t:float,kick:float,mend:float,push:float):
+func pose(t:float,kick:float,mend:float,push:float,motion=null,clock=0.):
 	var sidearm = weapon_id>=8
 	var pump = weapon_id in [1,3]
 	var reach = smoothstep(.012,.175,t)-smoothstep(.59,.71,t)
@@ -77,16 +77,29 @@ func pose(t:float,kick:float,mend:float,push:float):
 	support.position.x -= .074*sin(reach*PI)+.085*sin(rack*PI)
 	support.rotation = angle.lerp(Vector3(-.14,-.23,.09),reach).lerp(Vector3(-.3,.16,-1.26),rack)
 	# Free both hands when the weapon is slung for first aid.
-	gun.visible = mend<.48
+	gun.visible = not motion or maxf(motion.stowed,motion.brace)<.48
 	for i in 2:
 		var arm = trigger if i else support
 		var side = 2.*i-1.
+		if motion:
+			var plant = motion.vault if not i else 0.
+			var key = motion.brace
+			var extension = maxf(plant,key)
+			if extension>.0:
+				var palm = Vector3(side*.12,-.07-.11*plant+.031*sin(clock*10.+i),-.5-.11*key+.044*cos(clock*9.+i))
+				arm.position = arm.position.lerp(transform.affine_inverse()*(scale.x*palm),extension)
+				arm.rotation = arm.rotation.lerp(Vector3(-.25,side*.2,-side*.91)-rotation,extension)
 		if mend>0.:
 			var target = scale.x*Vector3(side*(.079-.024*push),-.212-.063*push+.033*i,-.542-.051*push+.057*i)
+			if motion:
+				var pull_up = smoothstep(.67,.97,motion.aid_t)
+				target += scale.x*Vector3(.041*side,.152,.181)*pull_up
 			arm.position = arm.position.lerp(transform.affine_inverse()*target,mend)
 			arm.rotation = arm.rotation.lerp(Vector3(.13,side*.4,-side*1.12)-rotation,mend)
 		var wrist = transform*(arm.transform*sockets[i].position)
 		var elbow = scale.x*Vector3(side*(.535 if i else .431),-.396,-.085)
+		if motion:
+			elbow += scale.x*Vector3(.44*motion.shoulder.x,side*motion.shoulder.x+motion.shoulder.y,-side*motion.shoulder.x-.054*mend)
 		var along = wrist.direction_to(elbow)
 		var normal = Vector3(-side*.19,1.,.51)
 		var lateral = normal.cross(along).normalized()

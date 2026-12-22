@@ -104,6 +104,7 @@ func aided():
 
 # Retain the player, team, statistics and collision objects when changing kit.
 func equip_role(next_id):
+	clear_fall()
 	if next_id==id or (next_id>=4)!=infected: return
 	var old = rig[0]
 	id = next_id
@@ -159,7 +160,31 @@ func weapon_id():
 func reload_duration():
 	return [1.14,1.72,1.31,1.19][id] if slot else [1.42,1.94,1.29,1.82,1.,1.,1.,1.][id]
 
+var fall_rig
+func fall_from(source):
+	clear_fall()
+	if not rig[0].skeleton: return
+	var rag = preload("res://src/players/fall_rig.gd").new()
+	add_child(rag)
+	rag.start(self,source)
+	fall_rig = rag
+	rig[0].physics_pose = rag
+	animator.state = animator.State.DOWN
+	animator.age = 0.
+
+func clear_fall():
+	if not is_instance_valid(fall_rig): return
+	var host = rig[0]
+	host.physics_pose = null
+	if aided(): host.capture_recovery()
+	host.skeleton.reset_bone_poses()
+	fall_rig.free()
+	fall_rig = null
+	var holster = rig[3][1].get_node_or_null("Holstered")
+	if holster: holster.visible = slot==0
+
 func animate(dt):
+	if fall_rig and (hp>0 or aided()): clear_fall()
 	for key in [&"rush",&"rush_wait",&"rise",&"bleed",&"protect",&"cooldown",&"active",&"fatigue",&"recovery",&"hit",&"marker"]:
 		set(key,maxf(0,get(key)-dt))
 	if reload_left>0:
@@ -175,4 +200,8 @@ func animate(dt):
 			slot = 1-slot
 			ammo = clips[slot]
 			switch_pending = false
-	animator.update(self,dt)
+	if fall_rig:
+		animator.age += dt
+		fall_rig.tick(dt)
+	else:
+		animator.update(self,dt)

@@ -24,12 +24,35 @@ func inspect():
 func run():
 	game.set_physics_process(false)
 	game.set_process(false)
+	for role in 8:
+		var body = game.models.body(game.world,role)
+		var skin_rig = body[0].skeleton
+		verify(skin_rig.get_bone_count()==42,"skeleton size")
+		# Both feet, the hands and the jaw must survive the GLB import.
+		for joint in ["Jaw","Toes_R","Toes_L","Wrist_R","Wrist_L","Tip3_R","Tip3_L"]:
+			verify(skin_rig.find_bone(joint)>=0,"joint "+joint)
+		verify(skin_rig.has_node(game.models.INFECTED_FACES[role-4] if role >= 4 else "Mask"),"face for role")
+		body[5][0].rotation.x=-.8
+		body[0].update_skin()
+		var toe=skin_rig.find_bone("Toes_L")
+		verify(skin_rig.get_bone_pose_rotation(toe).angle_to(skin_rig.get_bone_rest(toe).basis.get_rotation_quaternion())>.1,"toe flexion")
+		body[0].free()
 	for i in 4:
 		game.seats[0] = i
 		game.ui.show_page("operator")
 		var b = game.backdrop
 		b.advance(.1)
-		verify(b.preview[1].has_node("Torso") and b.preview[2].has_node("Hood"),"kit")
+		var bones = b.preview[0].skeleton
+		verify(bones.has_node("PatrolBody") and bones.has_node("Mask"),"kit")
+		for part in ["Mask","PatrolBody","PatrolArms_L","PatrolLeg_R"]:
+			var skin = bones.get_node(part)
+			verify(skin.skin!=null and skin.get_node(skin.skeleton)==bones and skin.transform.is_equal_approx(Transform3D.IDENTITY),"single skin transform "+part)
+		var upper = bones.find_bone("Arm_R")
+		var wrist = bones.find_bone("Wrist_R")
+		var before_wrist = bones.get_bone_global_pose(wrist).origin
+		b.preview[4][1].rotation.x += .4
+		b.preview[0].update_skin()
+		verify(upper>=0 and before_wrist.distance_to(bones.get_bone_global_pose(wrist).origin)>.04,"shoulder drives wrist")
 		for mode in [1,2]:
 			inspect()
 			b.advance(.1)

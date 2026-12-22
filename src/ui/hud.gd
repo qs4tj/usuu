@@ -80,7 +80,7 @@ func _draw():
 		var id = view.pending if view.pending>=0 else a.id
 		var prefix = title if view.pending>=0 else "OPERATOR"
 		text(Vector2(mid.x,span.y-13),prefix+"    /    "+R.CALL[id]+"    +    "+R.KIT[id]+"       "+view.role_keys(),18,BRIGHT,1)
-	if a.zoom and a.weapon_id()==3:
+	if a.hp>0 and a.zoom and a.weapon_id()==3:
 		draw_arc(mid,span.x,0,TAU,128,BLACK,(span.x-span.y*.41)*2)
 		line(mid-Vector2(264,0),mid+Vector2(264,0),BLACK,2)
 		line(mid-Vector2(0,264),mid+Vector2(0,264),BLACK,2)
@@ -137,6 +137,7 @@ func _draw():
 			draw_rect(Rect2(mid+Vector2(-120,112),Vector2(240,6)),BLACK)
 			draw_rect(Rect2(mid+Vector2(-120,112),Vector2(240*done,6)),BRIGHT)
 			return
+		if view.death_view: mid.y=span.y-200.
 		if a.bleed>0:
 			text(mid+Vector2(0,141),"REVIVE WINDOW   /   %ds"%ceili(a.bleed),21,BRIGHT,1)
 		text(mid+Vector2(0,112),"SPECTATING   "+R.CALL[view.spectating.id] if view.watching else "DOWN",26,WHITE,1)
@@ -276,6 +277,7 @@ func team_hud(g,a,span,ratio):
 		text(p,">",18,WHITE,1)
 		text(p+Vector2(16,0),item[3],17,foe if ally else friend)
 	if a.hp<=0:
+		mid.y=span.y-200.
 		draw_rect(Rect2(mid+Vector2(-189,69),Vector2(378,76)),Color("060b10d8"))
 		text(mid+Vector2(0,98),"KILLED BY    "+a.killer,21,foe,1)
 		text(mid+Vector2(0,130),"RESPAWN IN   %.1f"%maxf(0.,a.respawn),26,WHITE,1)

@@ -90,6 +90,7 @@ func tick(g,dt):
 		if a.respawn<=0: redeploy(g,a)
 
 func redeploy(g,a):
+	a.clear_fall()
 	# Prefer empty positions far from enemies, penalizing open lines of sight.
 	var rating = -INF
 	var selected = spawns[a.team][0]

@@ -108,7 +108,7 @@ def pack(c,x,y,z,w,h,d):
  pad(tape,(x,y+h*.08,z-d*.59),(w*.88,.27,.18))
  pad(olive,(x,y-h*.03,z-d*.59),(w*.22,h*.34,.45))
  tube(dark,(x,y-.09*h,z-.59*d),(x,y-.09*h,z-.65*d),.47)
-def bake(filename="fieldkit.glb"):
+def bake(filename="fieldkit.glb", build_mesh=None):
  blob=bytearray()
  gl={'asset':{'version':'2.0','generator':'SVZ Taskforce'},'scenes':[{'nodes':[]}],'scene':0,'nodes':[],'meshes':[],'buffers':[],'accessors':[],'bufferViews':[]}
  def data(ar):
@@ -130,6 +130,7 @@ def bake(filename="fieldkit.glb"):
    ao*=np.clip(.5+.53*nearest/dist,.54,1)
   c[:,:3]*=ao[:,None]
   c[:,:3]*=np.where(((c[:,3]*8).astype(int)==2)[:,None],1.12,1.)
+  if build_mesh: build_mesh(key,v,n,uv,c,f)
   at={name:data(arr) for name,arr in [('POSITION',v*.01),('NORMAL',n),('TEXCOORD_0',uv),('COLOR_0',c)]}
   gl['meshes'].append({'name':key,'primitives':[{'attributes':at,'indices':data(f.flatten())}]})
   gl['nodes'].append({'name':key,'mesh':i})

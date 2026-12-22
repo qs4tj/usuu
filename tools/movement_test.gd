@@ -73,7 +73,7 @@ func run():
 	check(a.id==2 and v.pending<0 and a.kills==4 and a.deaths==1 and a.team==0,"respawn with preserved stats")
 	check(a.hp==g.R.HP[2] and a.ammo==g.R.MAG[2] and a.tag=="SPARK-01","correct kit and callsign")
 	check(a.body_box.collision_layer==8 and a.head_box.collision_layer==8 and v.hand.gun.has_node("Upper2"),"new role collisions and viewmodel")
-	check(v.cam.cull_mask & a.rig[2].get_node("Hood").layers==0,"body hidden after swap")
+	check(v.cam.cull_mask & a.rig[0].skeleton.get_node("Mask").layers==0,"body hidden after swap")
 	a.position = Vector3(-16,.02,0)
 	a.rotation.y = -PI*.5
 	b.position = Vector3(-8,.02,-.35)
