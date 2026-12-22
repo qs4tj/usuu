@@ -9,6 +9,7 @@ Eerie-Moaning-Zombie-Growl.wav -> media/growl.wav and media/snarl.wav, resampled
 No separate license documents accompanied the archive. Confirm rights for gameplay, trailer use and redistribution before publication or replace these assets. No public release is authorized by this inventory.
 
 Project-specific media
+art/taskforce/gloves.glb contains the original first-person gloves, wristwatch and cuffs. Rebuild with python3 tools/gloves.py using NumPy and SciPy. The movement in the supplied clip informed the procedural animation. No frames, audio or game meshes were extracted from that clip.
 The implicit surfaces under art/sculpts were generated with tools/sculpt.py and tools/field_models.py.
 They contain no third-party mesh data. The grip system, original sidearms, interface geometry, effects, icon and cracked
 skull are project-specific work. See the multiplayer inventory below for

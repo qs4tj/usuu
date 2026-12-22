@@ -9,7 +9,7 @@ func rescue_target(g,a,distance):
 	if a.hp<=0: return null
 	var best = null
 	for b in g.soldiers:
-		if b.infected!=a.infected or b.hp>0 or b.bleed<=0.: continue
+		if b.infected!=a.infected or b.hp>0 or b.bleed<=0. or (b.aided() and b.rescuer!=a): continue
 		var d = a.position.distance_to(b.position)
 		if d<distance and g.ray_line(a.eye(),b.position+Vector3.UP*.47).is_empty():
 			best = b
@@ -18,13 +18,23 @@ func rescue_target(g,a,distance):
 
 func rescue(g,a,dt):
 	var b = a.patient
-	if not b or b.hp>0 or b.bleed<=0 or a.hp<=0 or a.position.distance_to(b.position)>2.35 or a.hit>.18 or not g.ray_line(a.eye(),b.position+Vector3.UP*.47).is_empty() or (a.human and not a.hold):
+	if not b or (b.aided() and b.rescuer!=a) or b.hp>0 or b.bleed<=0 or a.hp<=0 or a.position.distance_to(b.position)>2.35 or a.hit>.18 or not g.ray_line(a.eye(),b.position+Vector3.UP*.47).is_empty() or (a.human and not a.hold):
 		a.saving = 0.
 		return false
 	a.saving += dt
+	b.rescuer = a
+	a.zoom = false
+	a.reload_left = 0.
+	a.rush = 0.
+	a.hacking = false
 	a.sprinting = false
 	a.progress = 0.
-	if a.saving<(1.4 if a.id==2 else 2.35): return true
+	if a.saving<a.rescue_duration(): return true
+	for v in g.views:
+		if v.actor==b: v.apply_role()
+	b.rescuer = null
+	b.rise = .56
+	g.mobility.posture(b,false)
 	b.hp = ceil(g.R.HP[b.id]*.45)
 	b.bleed = 0.
 	b.revived = true

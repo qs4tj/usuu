@@ -11,6 +11,12 @@ var from := Vector3.ZERO
 var to := Vector3.ZERO
 var patient
 var saving := 0.
+var rescuer
+var rise := 0.
+var rush := 0.
+var rush_wait := 0.
+const RUSH_DURATION = 2.4
+const RUSH_COOLDOWN = 5.4
 var revived := false
 var bleed := 0.
 var protect := 0.
@@ -40,7 +46,6 @@ var target
 var rig
 var kills := 0
 var progress := 0.
-var last_step := 0.
 var dash := Vector3.ZERO
 var rng := RandomNumberGenerator.new()
 
@@ -91,6 +96,36 @@ func setup(index,spawn,models,side=-1):
 	else: rng.seed = id*97+211
 	think = id*.019
 
+func rescue_duration():
+	return 1.4 if id==2 else 2.35
+
+func aided():
+	return rescuer!=null and rescuer.patient==self and rescuer.hp>0 and rescuer.saving>0 and bleed>0
+
+# Retain the player, team, statistics and collision objects when changing kit.
+func equip_role(next_id):
+	if next_id==id or (next_id>=4)!=infected: return
+	var old = rig[0]
+	id = next_id
+	tag = R.CALL[id]+(tag.substr(tag.find("-")) if "-" in tag else "")
+	game.models.team_style = team if game.versus else -1
+	rig = game.models.body(self,id)
+	game.models.team_style = -1
+	head_box.reparent(rig[2],false)
+	old.free()
+	active = 0.
+	cooldown = minf(cooldown,R.COOL[id])
+	slot = 0
+	ammo = R.MAG[id]
+	clips = [ammo,0 if infected else R.MAG[8+id]]
+	reserve = [ammo*6,clips[1]*5]
+	switch_time = 0.
+	switch_pending = false
+	reload_left = 0.
+	zoom = false
+	if hp>0: hp = R.HP[id]
+	animator.update(self,0.)
+
 func eye():
 	return global_position+Vector3.UP*(1.01 if low else 1.57)
 
@@ -125,7 +160,7 @@ func reload_duration():
 	return [1.14,1.72,1.31,1.19][id] if slot else [1.42,1.94,1.29,1.82,1.,1.,1.,1.][id]
 
 func animate(dt):
-	for key in [&"bleed",&"protect",&"cooldown",&"active",&"fatigue",&"recovery",&"hit",&"marker"]:
+	for key in [&"rush",&"rush_wait",&"rise",&"bleed",&"protect",&"cooldown",&"active",&"fatigue",&"recovery",&"hit",&"marker"]:
 		set(key,maxf(0,get(key)-dt))
 	if reload_left>0:
 		reload_left = maxf(0,reload_left-dt)

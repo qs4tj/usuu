@@ -148,7 +148,7 @@ func run():
 		check(b.bleed==0,"no repeated farming")
 		var old = g.career.xp
 		g.finish(false,"TEAM ELIMINATION")
-		g._process(.91)
+		while g.state=="ending": g._process(.05)
 		check(g.career.xp>old and g.career.ranks.size()==8,"XP and scoreboard")
 		check(g.career.ranks[0]==foe,"MVP")
 		var cfg = ConfigFile.new()

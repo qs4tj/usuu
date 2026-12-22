@@ -49,11 +49,12 @@ func active_map():
 	return deathmatch.map_id if versus else map_index
 
 var seats = [0,4,1,5]
-var settings = {"graphics":1,"fov":75,"volume":7,"ambience":6,"sensitivity":5,"invert":0,"shake":1,"rumble":1,"triggers":0,"music":6,"voice":8,"subtitles":1,"deadzone":16,"ads":38,"contrast":0,"flash":1,"size":100}
+var settings = {"graphics":1,"fov":75,"volume":7,"ambience":6,"sensitivity":5,"invert":0,"shake":1,"rumble":1,"triggers":0,"music":6,"voice":8,"subtitles":1,"deadzone":16,"ads":38,"assist":60,"contrast":0,"flash":1,"size":100}
 var headshots = 0
 var config = ConfigFile.new()
 var panels
 var strike
+var director
 var ending_time := 0.
 var bots_only := false
 
@@ -120,6 +121,8 @@ func buzz(a,strength,duration=.105):
 		if v.actor==a: feedback.pulse(v.device,strength,duration)
 
 func reset_world():
+	if is_instance_valid(director): director.free()
+	director = null
 	career.ranks.clear()
 	caption_time = 0.
 	radio_wait = 0.
@@ -191,7 +194,7 @@ func advance_loading(dt):
 	var complete = loading.tick(dt)
 	if not loading.prepared and loading.seconds>=.26:
 		loading.prepared = true
-		if loading.destination>0: start(loading.destination)
+		if loading.destination>0: start(loading.destination,true)
 		elif loading.destination==0: menu()
 		# Keep the simulation frozen while the bar finishes.
 		state = "loading"
@@ -203,7 +206,7 @@ func advance_loading(dt):
 	loading.hide()
 	world.show()
 	panels.show()
-	if loading.destination>0: resume_match()
+	if loading.destination>0: director.begin()
 	else:
 		state = "menu"
 		menu_return()
@@ -237,6 +240,7 @@ func unique_seats():
 
 func setup_screens(count):
 	var controls = devices(count)
+	var taken = []
 	if count>1:
 		camera.current = false
 		var black = ColorRect.new()
@@ -273,8 +277,16 @@ func setup_screens(count):
 		var view = View.new()
 		views.append(view)
 		var a = soldiers[i if versus else seats[i]]
+		if not versus and a in taken:
+			# Two seats can queue the same class. Use an unclaimed bot on that side.
+			for other in soldiers:
+				if other.team==a.team and other not in taken and other.id not in seats.slice(i+1,count):
+					a = other
+					a.equip_role(seats[i])
+					break
+		taken.append(a)
 		var entry = Vector3(-13 if a.id<4 else 13,0,[2.,-12.,5.,18.][a.id%4])
-		if a.id%4==1: entry.x = a.position.x*.92
+		if a.id%4==1 or a.id%4==3: entry.x = a.position.x*.92
 		if versus: entry = Vector3(0,0,a.position.z)
 		var approach = entry-a.position
 		a.rotation.y = atan2(-approach.x,-approach.z)
@@ -284,6 +296,9 @@ func setup_screens(count):
 
 func _input(e):
 	if not is_node_ready() or state=="loading": return
+	if state=="intro":
+		for v in views: v.select_role(e)
+		return
 	if state=="strike":
 		strike.handle(e)
 		return
@@ -322,22 +337,16 @@ func _process(dt):
 	if state=="loading":
 		advance_loading(dt)
 		return
+	if state=="intro":
+		director.intro(dt)
+		return
 	if state=="strike":
 		strike.advance(dt)
 		return
 	if backdrop:
 		backdrop.side(seats[0],career)
 		backdrop.advance(dt)
-	if state=="ending":
-		ending_time += dt
-		for a in soldiers:
-			if a.hp<=0: a.animator.update(a,dt)
-		for v in views: v.update(dt)
-		if ending_time>.84:
-			state = "end"
-			career.tally(self)
-			ui.show_page("end")
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if state=="ending": director.ending(dt)
 
 func lamp(at,tint,power,radius):
 	var light = OmniLight3D.new()
@@ -348,7 +357,7 @@ func lamp(at,tint,power,radius):
 	light.omni_range = radius
 	return light
 
-func start(count=1):
+func start(count=1,defer_deployment=false):
 	reset_world()
 	arena = preload("res://src/world/relay.gd").new() if active_map()==2 else Arena.new()
 	squad = preload("res://src/systems/squad.gd").new()
@@ -413,8 +422,15 @@ func start(count=1):
 	scan = 0.
 	cause = ""
 	setup_screens(count)
+	director = preload("res://src/cinematics/round_director.gd").new()
+	$Screen.add_child(director)
+	director.setup(self)
 	sounds.bed("wind")
-	resume_match()
+	if not defer_deployment:
+		resume_match()
+		announce_match()
+
+func announce_match():
 	if versus:
 		notify("TEAM DEATHMATCH    /    FIRST TO %d"%deathmatch.LIMIT,3.)
 		return
@@ -510,8 +526,7 @@ func finish(infected,reason):
 	winner = infected
 	won = views[0].actor.infected==winner
 	cause = reason
-	state = "ending"
-	audio("end")
+	director.finish()
 
 func objective(a,dt):
 	if squad.rescue(self,a,dt): return
@@ -557,12 +572,7 @@ func start_strike(operator):
 	radio("close" if winner else "countdown")
 
 func strike_finished():
-	sounds.stop_all()
-	audio("end")
-	state = "end"
-	career.tally(self)
-	ui.show_page("end")
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	director.finish()
 
 func reload_gun(a):
 	if a.infected or a.switch_time>0 or a.reload_left>0: return
@@ -630,10 +640,22 @@ func on_headshot(a,_victim,fatal):
 	audio("head",null,-7.)
 
 func on_kill(a,t):
+	if state=="play": director.replay.mark(self,a,t)
 	if state=="play" and not bots_only and a.infected!=t.infected:
 		trophies.award("zombie_kill" if a.infected else "soldier_kill",a)
 	t.hacking = false
 	t.zoom = false
+	t.rescuer = null
+	t.reload_left = 0.
+	t.switch_time = 0.
+	t.switch_pending = false
+	t.sprinting = false
+	t.rush = 0.
+	t.velocity = Vector3.ZERO
+	t.recovery = 0.
+	t.stop_time = 0.
+	for v in views:
+		if v.actor==t: v.clear_inputs()
 	t.active = 0
 	t.deaths += 1
 	t.saving = 0.
@@ -709,7 +731,9 @@ func attack(a,forward):
 		if result:
 			end = result.position
 			var t = result.collider
-			if t is Hit: damage.hit(a,t,R.DAMAGE[id]*(1. if human else .40))
+			if t is Hit:
+				damage.hit(a,t,R.DAMAGE[id]*(1. if human else .40))
+				if state!="play": return
 			elif i==0 and muzzle.distance_to(end)<32:
 				effects.spray(end,result.normal,true)
 				if human: effects.spray(end,result.normal)
@@ -770,6 +794,7 @@ func bot(a,dt):
 			dir = Vector3(face.x,0,face.z).normalized()
 		if (not a.infected or delta.length()<2.28) and clear(a,a.target) and (not a.target.hidden() or scan>0):
 			if a.progress==0 or a.id%4!=1: attack(a,face)
+			if state!="play": return
 			if a.infected: dir = Vector3.ZERO
 	if face.length()>.01: a.rotation.y = atan2(-face.x,-face.z)
 	move_actor(a,dir,dt)
@@ -812,6 +837,7 @@ func _physics_process(dt):
 		if not versus: objective(a,dt)
 		if state!="play": return
 	for v in views: v.update(dt)
+	director.replay.sample(self)
 	if versus:
 		deathmatch.tick(self,dt)
 		return

@@ -40,6 +40,8 @@ func load_match(map_id,seats,side):
 		verify(g.loading.progress>=p and g.loading.progress<=1.,"monotonic progress")
 		p = g.loading.progress
 		if g.state!="loading": break
+	verify(g.state=="intro","deployment camera")
+	while g.state=="intro": g._process(.05)
 	verify(g.state=="play" and g.world.visible and not g.loading.visible and g.panels.visible,"match revealed")
 
 func activate(id):
@@ -99,6 +101,7 @@ func play_full():
 				verify(g.counts()==[3,0] and not s.props.bomb.visible,"only infected eliminated")
 				verify(s.cloud.lobes[0].position.y>5.,"ascending cloud")
 	verify(g.elapsed==time,"combat paused")
+	while g.state=="ending": g._process(.05)
 	verify(g.state=="end" and g.ui.page=="end" and not s.get_node("Cinema").visible,"results")
 	verify(not g.winner and g.cause=="NUCLEAR STRIKE","winning side and reason")
 
@@ -138,6 +141,7 @@ func real_input():
 	if g.state=="strike":
 		verify(g.strike.playhead>0. and g.strike.playhead<.2,"timeline runs on game clock")
 	for i in 830: await physics_frame
+	while g.state=="ending": g._process(.05)
 	verify(g.state=="end" and g.counts()==[4,0],"live run through results")
 	g.set_physics_process(false)
 	g.set_process(false)
@@ -175,6 +179,7 @@ func run():
 	option(true)
 	g._process(.78)
 	option(false)
+	while g.state=="ending": g._process(.05)
 	verify(g.state=="end" and g.counts()==[1,0],"skip resolves strike")
 	to_menu(1)
 	load_match(0,[5,6],1)
@@ -191,6 +196,7 @@ func run():
 	verify(g.counts()==[0,4],"soldiers fall in sequence")
 	camera_is("Aftermath")
 	g._process(1.6)
+	while g.state=="ending": g._process(.05)
 	verify(g.state=="end" and g.winner and g.won,"infected results")
 	to_menu(1)
 	load_match(0,[3,7],2)
@@ -204,6 +210,7 @@ func run():
 	option(true)
 	g._process(.9)
 	option(false)
+	while g.state=="ending": g._process(.05)
 	verify(g.state=="end" and not g.won and g.counts()==[0,1],"one infected can finish on skip")
 	to_menu(0)
 	print(total," strike checks, ",failures," failures")

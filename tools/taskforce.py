@@ -108,7 +108,7 @@ def pack(c,x,y,z,w,h,d):
  pad(tape,(x,y+h*.08,z-d*.59),(w*.88,.27,.18))
  pad(olive,(x,y-h*.03,z-d*.59),(w*.22,h*.34,.45))
  tube(dark,(x,y-.09*h,z-.59*d),(x,y-.09*h,z-.65*d),.47)
-def bake():
+def bake(filename="fieldkit.glb"):
  blob=bytearray()
  gl={'asset':{'version':'2.0','generator':'SVZ Taskforce'},'scenes':[{'nodes':[]}],'scene':0,'nodes':[],'meshes':[],'buffers':[],'accessors':[],'bufferViews':[]}
  def data(ar):
@@ -138,7 +138,7 @@ def bake():
  gl['buffers'].append({'byteLength':len(blob)})
  raw=json.dumps(gl,separators=(',',':')).encode()
  raw+=b' '*(-len(raw)%4)
- (out/'fieldkit.glb').write_bytes(struct.pack('<4s4I',b'glTF',2,28+len(blob)+len(raw),len(raw),0x4e4f534a)+raw+struct.pack('<I4s',len(blob),b'BIN\0')+blob)
+ (out/filename).write_bytes(struct.pack('<4s4I',b'glTF',2,28+len(blob)+len(raw),len(raw),0x4e4f534a)+raw+struct.pack('<I4s',len(blob),b'BIN\0')+blob)
 
 def operator():
  group("Torso")
@@ -490,7 +490,8 @@ def handguns():
  group("SmallClip")
  pad(dark,(0,-15,19),(5.47,7,7.7),.16,(-12,0,0))
  pad(gun,(0,-18.42,19.73),(5.75,1.17,7.9))
-operator()
-rifle()
-handguns()
-bake()
+if __name__ == "__main__":
+ operator()
+ rifle()
+ handguns()
+ bake()

@@ -15,6 +15,10 @@ var pad_axes = [0.,0.,0.,0.,0.,0.]
 var shown_slot := -1
 var spectating
 var watching := false
+var assist = preload("res://src/players/aim_assist.gd").new()
+var pending := -1
+var role_hint := 0.
+var last_click := -10.
 
 func layers(n,mask):
 	if n is GeometryInstance3D: n.layers = mask
@@ -35,19 +39,58 @@ func setup(match_node,unit,camera,display,pad,seat):
 	cam.near = .018
 	cam.far = 180
 	cam.current = true
+	isolate_body()
+	refresh_model()
+	actor.animator.camera_pose(actor,cam,hand,1.)
+
+func isolate_body():
+	var seat = index
 	layers(actor.rig[0],2<<seat)
 	# Only hide the upper body in first person. Lower limbs use the world layer
 	# and the same hip, knee and boot geometry in all players' cameras.
 	for thigh in actor.rig[3]: layers(thigh,1)
 	cam.cull_mask = (31 & ~(2<<seat)) | (32<<seat)
+
+func role_keys():
+	if device==-3: return "CONNECT A CONTROLLER"
+	if device>=0: return "D-PAD LEFT / RIGHT"
+	return "[ / ]" if device==-2 else "Z / X"
+
+func select_role(e):
+	var direction = 0
+	if e is InputEventJoypadButton and e.pressed and e.device==device:
+		direction = int(e.button_index==JOY_BUTTON_DPAD_RIGHT)-int(e.button_index==JOY_BUTTON_DPAD_LEFT)
+	elif device in [-1,-2] and e is InputEventKey and e.pressed and not e.echo:
+		direction = int(e.physical_keycode==(KEY_X if device==-1 else KEY_BRACKETRIGHT))-int(e.physical_keycode==(KEY_Z if device==-1 else KEY_BRACKETLEFT))
+	if not direction: return
+	var base = 4 if actor.infected else 0
+	var choice = pending if pending>=0 else actor.id
+	choice = base+posmod(choice+direction,4)
+	pending = choice if choice!=actor.id else -1
+	if game.versus: game.deathmatch.roles[index] = choice
+	else: game.seats[index] = choice
+	role_hint = 2.5
+	if game.state=="intro": apply_role()
+	game.audio("tick")
+
+func apply_role():
+	if pending<0: return
+	if game.state=="intro" and not game.versus:
+		for bot in game.soldiers:
+			if bot.id==pending and not bot.human:
+				bot.equip_role(actor.id)
+				break
+	actor.equip_role(pending)
+	pending = -1
+	isolate_body()
 	refresh_model()
-	actor.animator.camera_pose(actor,cam,hand,1.)
+	assist.tracked = null
 
 func refresh_model():
 	if is_instance_valid(hand): hand.free()
 	shown_slot = actor.slot
 	hand = game.models.viewmodel(cam,actor.weapon_id())
-	hand.position = Vector3(0,-.46,-.55)
+	hand.position = Vector3(0,-.46,-.55)*.34
 	layers(hand,32<<index)
 	if not actor.infected:
 		var socket = actor.rig[7]
@@ -61,6 +104,8 @@ func clear_inputs():
 	held.clear()
 	pad_axes.fill(0.)
 	actor.sprinting = false
+	actor.rush = 0.
+	last_click = -10.
 	actor.hold = false
 	actor.interact_time = 0.
 
@@ -71,6 +116,7 @@ func turn(delta):
 	actor.animator.aim_motion(delta)
 
 func input(e):
+	select_role(e)
 	if actor.hp<=0 or actor.vault>0: return
 	var k = -1
 	var b = -1
@@ -103,7 +149,7 @@ func input(e):
 			if actor.hacking: game.puzzle(actor)
 			elif not game.near_goal(actor) and not actor.patient: game.reload_gun(actor)
 		elif actor.interact_time<.34 and not actor.hacking and not actor.patient: game.reload_gun(actor)
-	if not e.pressed: return
+	if not e.pressed or actor.saving>0: return
 	if actor.hacking:
 		if b==JOY_BUTTON_B or k==KEY_ESCAPE: actor.hacking = false
 		return
@@ -114,7 +160,11 @@ func input(e):
 			actor.switch_pending = true
 			actor.reload_left = 0
 			game.audio("swap")
-	if b==JOY_BUTTON_LEFT_STICK or k==(KEY_U if alt else KEY_SHIFT): actor.sprinting = true
+	if b==JOY_BUTTON_LEFT_STICK or k==(KEY_U if alt else KEY_SHIFT):
+		if game.elapsed-last_click<.36 and actor.rush_wait<=0. and not actor.low and actor.fatigue<=0. and actor.reload_left<=0. and not actor.zoom:
+			actor.rush = actor.RUSH_DURATION
+		actor.sprinting = true
+		last_click = game.elapsed
 	if b==JOY_BUTTON_LEFT_SHOULDER or k==(KEY_P if alt else KEY_Q): game.skill(actor)
 	if b==JOY_BUTTON_B or k==(KEY_M if alt else KEY_CTRL): game.mobility.duck(actor)
 	if b==JOY_BUTTON_A or k==(KEY_Y if alt else KEY_SPACE): game.mobility.jump(actor)
@@ -147,23 +197,40 @@ func control(dt):
 		a.interact_time += dt
 		if not a.patient and game.near_goal(a) and not game.door_open and not a.hacking and a.interact_time>.34:
 			game.puzzle(a)
-	a.zoom = not a.hacking and not a.infected and a.switch_time<=0 and a.reload_left<=0 and (pad_axes[4]>.32 or held.get("aim",false) or device==-2 and held.get(KEY_N,false))
-	if a.low or v.length()<.13 or a.zoom or shoot or a.hacking or a.reload_left>0: a.sprinting = false
-	if not a.hacking: turn(look*dt*(1.4+.36*game.settings.sensitivity))
+	a.zoom = not (a.hold and a.patient) and not a.hacking and not a.infected and a.switch_time<=0 and a.reload_left<=0 and (pad_axes[4]>.32 or held.get("aim",false) or device==-2 and held.get(KEY_N,false))
+	if a.low or v.length()<.13 or a.zoom or shoot or a.hacking or a.reload_left>0 or a.fatigue>0 or a.vault>0 or a.switch_time>0:
+		a.sprinting = false
+	if not a.sprinting or v.y>-.36: a.rush = 0.
+	if a.rush>0 and a.rush_wait<=0: a.rush_wait = a.RUSH_COOLDOWN
+	look = assist.apply(self,look,v,dt)
+	if not a.hacking and a.saving<=0.: turn(look*dt*(1.4+.36*game.settings.sensitivity))
 	var dir = a.basis*Vector3(v.x,0,v.y).limit_length()
-	game.move_actor(a,Vector3.ZERO if a.hacking else dir*(1.55 if a.sprinting else (.67 if a.zoom else 1.)),dt)
+	game.move_actor(a,Vector3.ZERO if a.hacking else dir*(1.96 if a.rush>0 else (1.55 if a.sprinting else (.67 if a.zoom else 1.))),dt)
 	if a.vault<=0 and not a.hacking and not (game.door_open and game.near_goal(a) and a.hold) and shoot:
 		game.attack(a,-(a.basis*Basis(Vector3.RIGHT,a.pitch)).z)
 	tapped = false
 	if a.hacking: a.phase += dt*(.63+a.locks*.093)
-	if a.last_step<=0 and v.length()>.7 and a.is_on_floor():
+	if a.animator.footfall and a.is_on_floor() and a.slide<=0:
 		game.audio("step",null,-13)
-		a.last_step = .24 if a.sprinting else .36
-	a.last_step -= dt
 
 func update(dt):
+	role_hint = maxf(0.,role_hint-dt)
 	if actor.slot!=shown_slot: refresh_model()
-	if actor.hp<=0 and actor.animator.age>.82:
+	if actor.aided():
+		watching = false
+		spectating = actor
+		hand.hide()
+		var focus = actor.rescuer.rig[2].global_position
+		var point = actor.position+Vector3.UP*(.43+.4*actor.animator.aid)
+		var away = (actor.position-actor.rescuer.position).slide(Vector3.UP).normalized()
+		var cushion = point+away*.52+away.cross(Vector3.UP)*.29
+		var wall = game.ray_line(point,cushion)
+		cam.position = wall.position.lerp(point,.15) if wall else cushion
+		cam.fov = lerpf(cam.fov,78.,1.-exp(-dt*12.))
+		cam.look_at(focus-Vector3.UP*.11)
+		cam.rotate_object_local(Vector3.BACK,.36*(1.-actor.animator.aid))
+		return
+	if actor.hp<=0 and actor.animator.state==actor.animator.State.DOWN and actor.animator.age>.82:
 		for a in game.soldiers:
 			if a.team==actor.team and a.hp>0:
 				spectating = a

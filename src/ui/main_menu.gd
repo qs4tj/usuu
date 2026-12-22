@@ -14,13 +14,13 @@ const PAGES = {"home":["MULTIPLAYER","ZOMBIES","SETTINGS","TROPHIES"],
 	"end":["PLAY AGAIN","MAIN MENU"],
 	"settings":["GRAPHICS","FOV","MASTER VOLUME","AMBIENCE","SENSITIVITY","INVERT Y","CAMERA SHAKE","SOUND & ACCESS","CONTROLLER","BACK"],
 	"access":["MUSIC","RADIO","SUBTITLES","HUD SCALE","BRIGHT RETICLE","STRIKE FLASH","BACK"],
-	"pad":["RUMBLE","ADAPTIVE BRIDGE","STICK DEADZONE","ADS SPEED","BACK"],
+	"pad":["RUMBLE","ADAPTIVE BRIDGE","STICK DEADZONE","ADS SPEED","AIM ASSIST","BACK"],
 	"operator":["OPERATOR","UNIFORM","WEAPON FINISH","ROTATE","EQUIP"],
 	"arena":["LOCATION","CONFIRM MAP"],
 	"help":["BACK"],"challenge":["BACK"]}
 const MAP_ART = [preload("res://art/previews/village.png"),preload("res://art/previews/district.png"),preload("res://art/previews/relay.png")]
 const EXTRA = {"access":[["music",0,10,1],["voice",0,10,1],["subtitles",0,1,1],["size",85,115,5],["contrast",0,1,1],["flash",0,1,1]],
-	"pad":[["rumble",0,1,1],["triggers",0,1,1],["deadzone",6,30,2],["ads",20,80,2]]}
+	"pad":[["rumble",0,1,1],["triggers",0,1,1],["deadzone",6,30,2],["ads",20,80,2],["assist",0,100,10]]}
 const SETTINGS = ["graphics","fov","volume","ambience","sensitivity","invert","shake"]
 const TITLES = {"menu":"ZOMBIES","settings":"SETTINGS","pause":"PAUSED","local":"LOCAL PARTY","help":"FIELD MANUAL","challenge":"FEATURED","operator":"ARMORY","arena":"ARENA","pad":"CONTROLLER","access":"SOUND & ACCESS"}
 const LIMITS = [[0,1,1],[60,100,5],[0,10,1],[0,10,1],[1,10,1],[0,1,1],[0,1,1]]
@@ -369,7 +369,7 @@ func _draw():
 			box(374,b-29,208,38,Color("0c1119c8"))
 			text(389,b-3,"<    "+value(i)+"    >",21,ORANGE if focus else WHITE,true)
 	if page=="help" or page=="challenge":
-		var lines = ["MOVE   L     /     LOOK   R     /     SPRINT   L3","R2   FIRE       L2   AIM       L1   ABILITY","SQUARE   RELOAD        TRIANGLE   SWAP","Hold Square near the door, then tap on yellow.","Hold Square at the core for three seconds.","CIRCLE   CROUCH    /    SLIDE WHILE SPRINTING","CROSS   JUMP OR VAULT    /    HOLD SQUARE   REVIVE","PC    WASD   SHIFT   LMB   RMB   Q   R   F   E   CTRL   SPACE"] if page=="help" else ["DAILY    /    REWARD ON MATCH COMPLETION","DEAD CENTER     %d / 10 HEADSHOTS     +150 XP"%mini(10,game.headshots),"SECOND WIND     %d / 2 REVIVES     +100 XP"%mini(2,game.career.daily_rescues),"THE HUNT     %d / 5 KILLS AS INFECTED     +125 XP"%mini(5,game.career.daily_zombies),"CAREER   /   %d WINS     %d MATCHES     %d REVIVES"%[game.career.wins,game.career.matches,game.career.rescues],"Level up to unlock uniforms and weapon finishes."]
+		var lines = ["MOVE   L     /     LOOK   R     /     SPRINT   L3","R2   FIRE       L2   AIM       L1   ABILITY","SQUARE   RELOAD        TRIANGLE   SWAP","Hold Square near the door, then tap on yellow.","Hold Square at the core for three seconds.","CIRCLE   CROUCH    /    SLIDE WHILE SPRINTING","CROSS   JUMP OR VAULT    /    HOLD SQUARE   REVIVE","DOUBLE L3   FAST SPRINT     /     D-PAD LEFT OR RIGHT   OPERATOR","PC    WASD   SHIFT   LMB   RMB   Q   R   F   E   CTRL   SPACE   Z/X"] if page=="help" else ["DAILY    /    REWARD ON MATCH COMPLETION","DEAD CENTER     %d / 10 HEADSHOTS     +150 XP"%mini(10,game.headshots),"SECOND WIND     %d / 2 REVIVES     +100 XP"%mini(2,game.career.daily_rescues),"THE HUNT     %d / 5 KILLS AS INFECTED     +125 XP"%mini(5,game.career.daily_zombies),"CAREER   /   %d WINS     %d MATCHES     %d REVIVES"%[game.career.wins,game.career.matches,game.career.rescues],"Level up to unlock uniforms and weapon finishes."]
 		for i in lines.size(): text(462,333+i*47,lines[i],26,WHITE if i>0 else ORANGE,true)
 	if page=="local":
 		var devices = game.devices(game.party_size)
@@ -468,7 +468,7 @@ func scoreboard():
 		for j in 5: text(x_positions[j],y,str(vals[j]),22,ORANGE if j==4 else WHITE,true,true)
 
 func controls_note():
-	var tips = ["Adjust the score and radio separately.","Use subtitles for spoken calls.","Reduce the white flash during the strike."] if page=="access" else ["Circle toggles crouch. Sprint and tap to slide.","Press Cross facing low cover to vault.","The optional trigger bridge needs one DualSense","and the desktop companion. See README."]
+	var tips = ["Adjust the score and radio separately.","Use subtitles for spoken calls.","Reduce the white flash during the strike."] if page=="access" else ["Double-tap L3 or Shift for a burst of speed.","D-pad left / right or Z / X changes operator.","Aim assist slows the stick near visible enemies.","Set it to 0% to turn it off.","The optional trigger bridge needs one DualSense","and the desktop companion. See README."]
 	for i in tips.size(): text(646,336+i*39,tips[i],24,WHITE if i<2 else DIM)
 
 func preview_seat():

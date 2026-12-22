@@ -56,7 +56,7 @@ func test():
 	pad(0,JOY_BUTTON_B)
 	pad(0,JOY_BUTTON_A)
 	check(game.state=="loading","deploy transition")
-	while game.state=="loading": await process_frame
+	while game.state in ["loading","intro"]: await process_frame
 	check(game.state=="play" and game.views.size()==1,"solo")
 	pad(0,JOY_BUTTON_START)
 	check(game.state=="pause","pause")

@@ -23,6 +23,7 @@ func headshot(fatal):
 	skull_tween.tween_callback(skull.hide)
 
 func _process(_dt):
+	if view and has_node("InfectedVision"): $InfectedVision.visible = view.game.state!="intro"
 	queue_redraw()
 
 func text(at,value,font_size,col=WHITE,align=0):
@@ -64,6 +65,21 @@ func _draw():
 	var span = size/ratio
 	var mid = span*.5
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE*ratio)
+	if g.state=="intro":
+		deployment(g,a,span)
+		return
+	if a.rush_wait>0 and a.hp>0:
+		var sprint = a.rush>0
+		var amount = a.rush/a.RUSH_DURATION if sprint else 1.-a.rush_wait/a.RUSH_COOLDOWN
+		var bottom = Vector2(32,span.y-135)
+		text(bottom,"FAST SPRINT" if sprint else "RECOVERING",16,BRIGHT if sprint else WHITE)
+		draw_rect(Rect2(bottom+Vector2(0,5),Vector2(104,4)),BLACK)
+		draw_rect(Rect2(bottom+Vector2(0,5),Vector2(104*amount,4)),BRIGHT if sprint else WHITE)
+	if view.pending>=0 or view.role_hint>0. or a.hp<=0:
+		var title = "NEXT LIFE" if g.versus or a.hp>0 or a.bleed>0 else "NEXT ROUND"
+		var id = view.pending if view.pending>=0 else a.id
+		var prefix = title if view.pending>=0 else "OPERATOR"
+		text(Vector2(mid.x,span.y-13),prefix+"    /    "+R.CALL[id]+"    +    "+R.KIT[id]+"       "+view.role_keys(),18,BRIGHT,1)
 	if a.zoom and a.weapon_id()==3:
 		draw_arc(mid,span.x,0,TAU,128,BLACK,(span.x-span.y*.41)*2)
 		line(mid-Vector2(264,0),mid+Vector2(264,0),BLACK,2)
@@ -114,6 +130,13 @@ func _draw():
 			draw_polyline(PackedVector2Array([right+Vector2(-58,-88),right+Vector2(-66,-74),right+Vector2(-50,-74),right+Vector2(-58,-88)]),Color("54ecb5"),2,true)
 		text(right+Vector2(-64,9),R.KIT[a.weapon_id()] if a.reload_left<=0 else "RELOADING",20,WHITE,2)
 	if a.hp<=0:
+		if a.aided():
+			var medic = a.rescuer
+			var done = clampf(medic.saving/medic.rescue_duration(),0.,1.)
+			text(mid+Vector2(0,99),"BEING REVIVED   /   "+R.CALL[medic.id],24,WHITE,1)
+			draw_rect(Rect2(mid+Vector2(-120,112),Vector2(240,6)),BLACK)
+			draw_rect(Rect2(mid+Vector2(-120,112),Vector2(240*done,6)),BRIGHT)
+			return
 		if a.bleed>0:
 			text(mid+Vector2(0,141),"REVIVE WINDOW   /   %ds"%ceili(a.bleed),21,BRIGHT,1)
 		text(mid+Vector2(0,112),"SPECTATING   "+R.CALL[view.spectating.id] if view.watching else "DOWN",26,WHITE,1)
@@ -130,7 +153,7 @@ func _draw():
 	if a.patient and a.patient.bleed>0:
 		var key = "SQUARE" if view.device>=0 else ("ENTER" if view.device==-2 else "E")
 		text(mid+Vector2(0,83),"HOLD "+key+"    /    REVIVE "+R.CALL[a.patient.id],22,BRIGHT,1)
-		if a.saving>0: text(mid+Vector2(0,111),"%d%%"%floori(100*a.saving/(1.4 if a.id==2 else 2.35)),22,WHITE,1)
+		if a.saving>0: text(mid+Vector2(0,111),"%d%%"%floori(100*a.saving/a.rescue_duration()),22,WHITE,1)
 	elif g.near_goal(a):
 		var label = "BYPASS DOOR" if not g.door_open else ("DISABLE CORE" if a.infected else "ARM CORE")
 		text(mid+Vector2(0,84),("HOLD SQUARE   " if view.device>=0 else ("HOLD ENTER   " if view.device==-2 else "HOLD E   "))+label,22,WHITE,1)
@@ -145,6 +168,21 @@ func _draw():
 			d = d.rotated(PI*.25)
 			line(mid+d*8,mid+d*17,RED,2.25)
 	draw_circle(mid,2.35 if a.zoom else 1.6,Color("ff4b26") if a.zoom and a.weapon_id()<3 else WHITE)
+
+func deployment(g,a,span):
+	var center = Vector2(span.x*.5,span.y*.32)
+	var count = g.director.countdown
+	var phase = fposmod(g.director.intro_time-g.director.FLY,1.)
+	draw_circle(center,45,Color("06090b99"),true,-1.,true)
+	draw_arc(center,48,0,TAU,64,Color("f7f8f955"),2.,true)
+	draw_arc(center,48,-PI*.5,TAU*(1.-phase)-PI*.5,72,BRIGHT,4.,true)
+	text(center+Vector2(0,22),count,69+roundi(10.*exp(-phase*13.)),WHITE,1)
+	text(center-Vector2(0,68),"MATCH BEGINS IN",19,WHITE,1)
+	var p = Vector2(span.x*.5,span.y-114)
+	draw_rect(Rect2(p-Vector2(207,34),Vector2(414,83)),Color("070c10d9"))
+	draw_rect(Rect2(p-Vector2(207,34),Vector2(4,83)),BRIGHT)
+	text(p,"P%d    /    %s    +    %s"%[view.index+1,R.CALL[a.id],R.KIT[a.id]],27,WHITE,1)
+	text(p+Vector2(0,30),view.role_keys()+"     CHANGE OPERATOR",18,BRIGHT,1)
 
 func configure_sight(infected):
 	if not infected: return

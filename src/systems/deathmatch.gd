@@ -68,12 +68,6 @@ func kill(g,a,t):
 	t.bleed = 0.
 	t.respawn = 2.8
 	t.killer = a.tag
-	t.velocity = Vector3.ZERO
-	t.reload_left = 0.
-	t.switch_time = 0.
-	t.switch_pending = false
-	for v in g.views:
-		if v.actor==t: v.clear_inputs()
 	a.reward = "FIRST BLOOD    +100" if first else "ELIMINATION    +100"
 	a.reward_until = g.elapsed+1.3
 	feed.push_front([g.elapsed+3.5,a.team,a.tag,t.tag])
@@ -117,6 +111,8 @@ func redeploy(g,a):
 	a.pitch = 0.
 	a.rotation.y = (a.team-.5)*PI
 	g.mobility.posture(a,false)
+	for v in g.views:
+		if v.actor==a: v.apply_role()
 	a.hp = R.HP[a.id]
 	a.collision_layer = 2<<a.team
 	a.head_box.collision_layer = 8<<a.team
@@ -129,6 +125,7 @@ func redeploy(g,a):
 	a.think = 0.
 	a.target = null
 	a.recovery = 0.
+	a.rush_wait = 0.
 	a.respawn = 0.
 	a.animator.update(a,0.)
 	for v in g.views:

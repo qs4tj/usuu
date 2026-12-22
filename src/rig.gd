@@ -10,6 +10,7 @@ const ORANGE = "ef8a13:steel"
 const FIELD = preload("res://art/taskforce/fieldkit.glb")
 var kit_meshes = {}
 var kit_materials = {}
+const GLOVES = preload("res://art/taskforce/gloves.glb")
 
 func material_for(id:int):
 	var role = id%4
@@ -33,10 +34,11 @@ func material_for(id:int):
 
 func kit(parent,key,id):
 	if kit_meshes.is_empty():
-		var library = FIELD.instantiate()
-		for shape in library.find_children("*","MeshInstance3D",true,false):
-			kit_meshes[str(shape.name)] = shape.mesh
-		library.free()
+		for file in [FIELD,GLOVES]:
+			var library = file.instantiate()
+			for shape in library.find_children("*","MeshInstance3D",true,false):
+				kit_meshes[str(shape.name)] = shape.mesh
+			library.free()
 	var node = MeshInstance3D.new()
 	node.name = key
 	node.mesh = kit_meshes[key]
@@ -203,19 +205,8 @@ func viewmodel(camera,id):
 	if id<4 or id>=8:
 		var gun = weapon(model,id,true)
 		gun.name = "Firearm"
-		var hand = kit(model,"Glove",id)
-		hand.position = Vector3(.032,-.038,.197)
-		hand.rotation_degrees = Vector3(-14,0,-6)
-		var support = pivot(model,gun.get_node("Support").position)
-		support.name = "SupportArm"
-		var glove = kit(support,"Glove",id)
-		glove.scale.x = -1
-		glove.position = Vector3(0,.065,0)
-		if id in [1,3]: glove.rotation_degrees.z = 76
-		var arm = kit(support,"Fore",id)
-		arm.position = Vector3(-.268,-.184,.341)
-		arm.quaternion = Quaternion(Vector3.DOWN,-arm.position.normalized())
-		arm.scale = Vector3(-1,1.61,1)
+		model.set_script(preload("res://src/players/first_person_arms.gd"))
+		model.build(self,id)
 	else:
 		for s in [-1,1]:
 			var a = pivot(model,Vector3(.312*s,.071,-.128),Vector3(132,s*24,s*15))
@@ -227,6 +218,8 @@ func viewmodel(camera,id):
 				var shell = sculpt(a,"crust","675344:skin",Vector3(0,.07,0))
 				shell.scale = Vector3(.56,.53,.58)
 			for j in (0 if id==5 else 4): rod(a,Vector3((j-1.5)*.021,-.121,0),Vector3((j-1.5)*.038,-.228,.052),.019,BONE,"t")
+	for piece in model.find_children("*","GeometryInstance3D",true,false):
+		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return model
 
 var career

@@ -40,7 +40,7 @@ func run():
 	d.team_size = 1
 	u.selected = 0
 	u.confirm()
-	while g.state=="loading": await process_frame
+	while g.state in ["loading","intro"]: await process_frame
 	check(g.versus and g.state=="play" and g.views.size()==2 and g.soldiers.size()==2,"two humans only")
 	var a = g.soldiers[0]
 	var b = g.soldiers[1]
@@ -53,7 +53,7 @@ func run():
 	g.pause_match()
 	g.ui.selected = 1
 	g.ui.confirm()
-	while g.state=="loading": await process_frame
+	while g.state in ["loading","intro"]: await process_frame
 	check(d.scores==[0,0] and g.views.size()==2 and g.versus,"restart")
 	g.bots_only = true
 	d.team_size = 8
@@ -82,7 +82,7 @@ func run():
 		while g.state=="ending": await process_frame
 		check(g.career.ranks.size()==16 and u.page=="end","results")
 	g.transition_to(0)
-	while g.state=="loading": await process_frame
+	while g.state in ["loading","intro"]: await process_frame
 	check(g.state=="menu" and u.page=="mp_local","return")
 	u.back()
 	u.back()

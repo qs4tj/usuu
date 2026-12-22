@@ -41,6 +41,8 @@ With enough connected pads the game assigns them in Godot device order. Otherwis
 | Move | Left stick | WASD | Arrow keys |
 | Look | Right stick | Mouse | IJKL |
 | Sprint while moving | Press L3 | Shift | U |
+| Fast sprint while moving forward | Double-click L3 | Double-tap Shift | Double-tap U |
+| Previous or next operator | D-pad left or right | Z or X | [ or ] |
 | Attack | R2 | Left mouse | H |
 | Aim | L2 | Right mouse | N |
 | Reload | Tap Square | R | Tap Enter |
@@ -63,9 +65,19 @@ Highlight Operator and change it with Left or Right. The upper-right panel ident
 
 The loading bar uses a timer. It takes 2.55 seconds to deploy or restart, and 1.75 seconds to return to the lobby. Actual scene creation can add time on slower devices. The match simulation waits for the transition. Four pixel-art illustrations cover the attacking sides in Snow Village and Urban District. A mixed party sees the two sides of its arena together. The return screen uses the departing players' roles.
 
+## Match presentation and controls
+
+After loading, the camera sweeps over the arena and cuts to each player. Color returns over the five-second countdown. Combat, the round clock and bots wait for the countdown to finish. Cycle operators within your faction. A selection made during deployment takes effect immediately. In combat, each seat queues its own choice. Cycle back to the current operator to cancel. A queued choice applies on respawn in Team Deathmatch or on revival in Zombies. If no revival is possible, Play Again uses the selected operator. The change keeps your team and match statistics.
+
+Fast sprint lasts up to 2.4 seconds. Double-tap within 0.36 seconds while moving forward. The recovery indicator clears 5.4 seconds after activation. Aiming, firing, losing forward movement or starting an interaction interrupts the burst. The movement system ties footfalls, arm sway, stance and camera motion to the player's stride. Under Settings → Controller, Aim Assist defaults to 60%. Lower it to 0% to disable it. For controllers, a moving stick slows near a visible opponent and aiming down sights adds a small correction. Shooting still uses the normal collision ray.
+
+During revival the rescuer kneels and stows their weapon. The patient sees their teammate and progress, then rises. Releasing Interact, taking a hit or breaking line of sight can interrupt the rescue.
+
+At match end, play freezes, the image loses color and fades to black. Final Kill plays the last combat elimination before the results. The replay captures up to 1.65 seconds of movement and joint transforms in memory. It uses separate visual models, an animated impact and a new camera. It never simulates another damaging shot. A round with no combat eliminations proceeds to results after the fade.
+
 ## Strike sequence
 
-When a soldier completes the three-second core interaction, all players share a single 13.6-second cinematic. Living soldiers run through the entrance and the vault seals. The camera follows a living infected character's gaze, then cuts above the falling bomb. Damage is resolved at impact, 9.25 seconds into the movie. A short bright flash, shock front and rolling cloud follow. Camera Shake in Settings also controls the impact shake. Hold Options or Esc for 0.75 seconds to skip to the same result. A zombie holding the core instead activates Overrun, a 7.8-second sequence. The panel goes offline, the living infected rush in, and each remaining soldier falls to an assigned attacker. The sequence can be skipped using the same hold. Direct team elimination uses a short transition to the scoreboard.
+When a soldier completes the three-second core interaction, all players share a single 13.6-second cinematic. Living soldiers run through the entrance and the vault seals. The camera follows a living infected character's gaze, then cuts above the falling bomb. Damage is resolved at impact, 9.25 seconds into the movie. A short bright flash, shock front and rolling cloud follow. Camera Shake in Settings also controls the impact shake. Hold Options or Esc for 0.75 seconds to skip to the same result. A zombie holding the core instead activates Overrun, a 7.8-second sequence. The panel goes offline, the living infected rush in, and each remaining soldier falls to an assigned attacker. The sequence can be skipped using the same hold.
 
 The sequence stages surviving actors on marked paths in the current arena. It uses the active character models and real shelter gate. The sequence is scripted and never respawns defeated units. The last close-up favors a surviving human-controlled zombie when available.
 
@@ -115,6 +127,9 @@ The Zombies scoreboard ranks all eight actors by damage, eliminations, revives a
 | src/combat/hitbox.gd | Distinct head_hitbox and body_hitbox Area3D nodes bound per unit |
 | src/combat/damage_system.gd | Damage, headshot_triggered(attacker, victim, fatal) and elimination signals |
 | src/players/local_view.gd | Per-seat controls, layer filtering, camera and viewmodel |
+| src/players/first_person_arms.gd | Grip constraints, moving magazine, charging handle and wrist alignment |
+| src/players/aim_assist.gd | Controller target visibility, friction and ADS assistance |
+| src/cinematics/round_director.gd and final_kill.gd | Deployment, countdown, freeze, fade and replay |
 | src/players/player_anim_controller.gd | State transitions, spring motion, ADS and FOV effects |
 | src/world/standoff.gd | Menu camera, lighting, environment and characters |
 | src/audio/audio_manager.gd | AudioManager autoload with UI, ambience and spatial sound routing |
@@ -135,6 +150,7 @@ Run the following from the source project using a separate test profile. The tes
 
 ```sh
 godot --headless --editor --import
+godot --headless --fixed-fps 60 -s tools/movement_test.gd
 godot --headless --fixed-fps 60 -s tools/taskforce_test.gd
 godot --headless --fixed-fps 60 -s tools/multiplayer_test.gd
 godot --headless --fixed-fps 60 -s tools/local_input_test.gd
