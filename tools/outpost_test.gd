@@ -29,11 +29,27 @@ func climb(unit, start, direction, height):
 func run():
 	game.set_physics_process(false)
 	game.set_process(false)
-	game.versus = true
 	var d = game.deathmatch
-	d.map_id = 2
-	d.adjust(3,1)
-	check(d.map_id==3,"fourth arena")
+	var ui = game.ui
+	ui.show_page("home")
+	ui.selected = ui.rows().find("MULTIPLAYER")
+	ui.confirm()
+	ui.selected = ui.rows().find("LOCAL")
+	ui.confirm()
+	check(ui.page=="mp_local" and "OUTPOST 7" in ui.value(3),"Outpost is visible on entering the local lobby")
+	ui.selected = 3
+	ui.change(1)
+	check(d.map_id==0,"other arenas remain available")
+	ui.change(-1)
+	check(d.map_id==3,"Outpost selectable via lobby controls")
+	game.versus = true
+	for seats in range(1,5):
+		d.count = seats
+		for team_size in range(d.minimum_size(),9):
+			d.team_size = team_size
+			game.start(seats)
+			check(game.active_map()==3 and game.views.size()==seats and game.counts()==[team_size,team_size],
+				"Outpost with %d local players and %d per team" % [seats, team_size])
 	check(load("res://art/previews/outpost.png")!=null,"lobby image")
 	d.team_size = 8
 	game.start(4)

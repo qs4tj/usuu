@@ -582,7 +582,7 @@ func front():
 		text(x,596,["TEAM DEATHMATCH","BUNKER 09","OPTIONS","TROPHY ARCHIVE"][selected],27,accent,true)
 		text(x,627,["Two squads. Up to 8 per side. Local split screen and bots.","Fight for the bunker as a survivor or one of the infected.","Adjust graphics, audio and controls.","Track your progress and Dr. Sami recordings."][selected],21,WHITE)
 	elif local_setup:
-		if selected==3:
+		if selected<=3:
 			box(755,169,623,404,Color("070c12eb"))
 			draw_texture_rect(MAP_ART[d.map_id],Rect2(760,174,613,345),false)
 			box(760,520,613,2,accent)
