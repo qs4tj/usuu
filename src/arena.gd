@@ -12,13 +12,13 @@ var gate
 var obstacles = []
 var grid = AStarGrid2D.new()
 
-func wall(at,size,material="",record=true):
+func wall(at,size,material="",record=true,obstacle=true):
 	var col = CollisionShape3D.new()
 	col.shape = BoxShape3D.new()
 	col.shape.size = size
 	if record:
 		solid.add_child(col)
-		if at.y>=0 and at.y-size.y/2<1.8:
+		if obstacle and at.y>=0 and at.y-size.y/2<1.8:
 			obstacles.append(Rect2(at.x-size.x/2,at.z-size.z/2,size.x,size.z))
 	if material!="": part(root,at,size,material)
 	col.position = at
@@ -296,8 +296,8 @@ func setup(parent,is_snow):
 	build_grid(true)
 	return root
 
-func build_grid(locked):
-	grid.region = Rect2i(-34,-24,69,49)
+func build_grid(locked, region=Rect2i(-34,-24,69,49)):
+	grid.region = region
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
 	for r in obstacles:

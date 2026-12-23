@@ -1,4 +1,4 @@
-name: Build unsigned iOS IPA
+name: Build and verify iOS IPA
 on:
   workflow_dispatch:
   push:
@@ -35,29 +35,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ios"
           Godot --headless --editor --import
           Godot --headless --export-release iOS "$RUNNER_TEMP/ios/SoldiersVsZombies.ipa"
-      - name: Build and package unsigned IPA
-        shell: bash
-        run: |
-          xcodebuild -project "$RUNNER_TEMP/ios/SoldiersVsZombies.xcodeproj" \
-            -scheme SoldiersVsZombies -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-            -derivedDataPath "$RUNNER_TEMP/derived" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
-          shopt -s nullglob
-          apps=("$RUNNER_TEMP"/derived/Build/Products/Release-iphoneos/*.app)
-          [[ "${#apps[@]}" == 1 ]]
-          mkdir -p "$RUNNER_TEMP/package/Payload"
-          ditto "${apps[0]}" "$RUNNER_TEMP/package/Payload/$(basename "${apps[0]}")"
-          packs=("$RUNNER_TEMP/package"/Payload/*.app/*.pck)
-          [[ "${#packs[@]}" == 1 ]]
-          mkdir -p "$RUNNER_TEMP/verify"
-          cp tools/{ios_pack_test,stride_test,movement_test}.gd "$RUNNER_TEMP/verify/"
-          cd "$RUNNER_TEMP/verify"
-          for test in ios_pack stride movement; do
-            Godot --headless --main-pack "${packs[0]}" --fixed-fps 60 --script "$PWD/${test}_test.gd"
-          done
-          cd "$RUNNER_TEMP/package"
-          ditto -c -k --keepParent Payload "$RUNNER_TEMP/Soldiers-vs-Zombies.ipa"
-          unzip -tq "$RUNNER_TEMP/Soldiers-vs-Zombies.ipa"
+      - name: Archive app and verify packaged resources and gameplay
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: bash tools/archive_ios.sh
       - uses: actions/upload-artifact@v4
         with:
           name: Soldiers-vs-Zombies-iOS
@@ -71,4 +54,7 @@ jobs:
         shell: bash
         run: |
           tag="ios-${GITHUB_RUN_ID}"
-          gh release create "$tag" "$RUNNER_TEMP/Soldiers-vs-Zombies.ipa"             --target "$GITHUB_SHA" --title "Unsigned iOS build $GITHUB_RUN_NUMBER"             --notes "Built with Xcode from $GITHUB_SHA. Passed resource and gameplay checks on the app's bundled game data."             --prerelease
+          gh release create "$tag" "$RUNNER_TEMP/Soldiers-vs-Zombies.ipa" \
+            --target "$GITHUB_SHA" --title "$BUILD_KIND iOS build $GITHUB_RUN_NUMBER" \
+            --notes "Operation: Outpost 7. $BUILD_KIND iOS archive from $GITHUB_SHA. Verified packaged game data including 5v5 combat, spawn positions and ramps." \
+            --prerelease

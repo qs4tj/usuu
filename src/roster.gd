@@ -15,7 +15,7 @@ const TRIM = ["ff9b13","f2b649","3ad9c9","c8efff","e5ff53","ff5131","3dffad","cb
 
 const WEAPON_TYPE = ["Assault rifle", "Shotgun", "Submachine gun", "Sniper rifle", "Claws", "Fists", "Talons", "Claws"]
 const STYLE = ["Mobile assault", "Frontline defense", "Combat medic", "Long-range recon", "Rush & ambush", "Armored brawler", "Crowd control", "Stealth hunter"]
-const MAPS = ["Snow Village","Urban District","Relay Rooftop"]
+const MAPS = ["Snow Village","Urban District","Relay Rooftop","Operation: Outpost 7"]
 
 static func faction(id:int):
 	return "SOLDIER" if id < 4 else "ZOMBIE"

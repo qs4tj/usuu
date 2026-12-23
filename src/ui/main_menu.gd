@@ -18,7 +18,7 @@ const PAGES = {"home":["MULTIPLAYER","ZOMBIES","SETTINGS","TROPHIES"],
 	"operator":["OPERATOR","UNIFORM","WEAPON FINISH","ROTATE","EQUIP"],
 	"arena":["LOCATION","CONFIRM MAP"],
 	"help":["BACK"],"challenge":["BACK"]}
-const MAP_ART = [preload("res://art/previews/village.png"),preload("res://art/previews/district.png"),preload("res://art/previews/relay.png")]
+const MAP_ART = [preload("res://art/previews/village.png"),preload("res://art/previews/district.png"),preload("res://art/previews/relay.png"),preload("res://art/previews/outpost.png")]
 const EXTRA = {"access":[["music",0,10,1],["voice",0,10,1],["subtitles",0,1,1],["size",85,115,5],["contrast",0,1,1],["flash",0,1,1]],
 	"pad":[["rumble",0,1,1],["triggers",0,1,1],["deadzone",6,30,2],["ads",20,80,2],["assist",0,100,10]]}
 const SETTINGS = ["graphics","fov","volume","ambience","sensitivity","invert","shake"]
@@ -587,7 +587,7 @@ func front():
 			draw_texture_rect(MAP_ART[d.map_id],Rect2(760,174,613,345),false)
 			box(760,520,613,2,accent)
 			text(779,556,R.MAPS[d.map_id].to_upper(),28,WHITE,true)
-			text(1350,556,"%02d   /   03"%(d.map_id+1),22,DIM,true,true)
+			text(1350,556,"%02d   /   %02d"%[d.map_id+1,R.MAPS.size()],22,DIM,true,true)
 		text(x,675,"%d LOCAL     /     %d BOTS     /     FIRST TO %d     /     06:00"%[d.count,2*d.team_size-d.count,d.LIMIT],23,accent,true)
 		text(x,713,hint if hint_time>0 else "Change each player's team and operator with Left or Right.",21,WHITE)
 		var seat = selected-4 if selected>=4 and selected<4+d.count else 0

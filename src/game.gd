@@ -381,7 +381,10 @@ func lamp(at,tint,power,radius):
 
 func start(count=1,defer_deployment=false):
 	reset_world()
-	arena = preload("res://src/world/relay.gd").new() if active_map()==2 else Arena.new()
+	match active_map():
+		2: arena = preload("res://src/world/relay.gd").new()
+		3: arena = preload("res://src/world/outpost.gd").new()
+		_: arena = Arena.new()
 	squad = preload("res://src/systems/squad.gd").new()
 	effects = preload("res://src/world/effects.gd").new()
 	effects.setup(self)
@@ -422,7 +425,7 @@ func start(count=1,defer_deployment=false):
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 68.
 	sun.shadow_bias = .045
-	if active_map()==2:
+	if active_map()>=2:
 		environment.ambient_light_color = Color("ced6de")
 		environment.ambient_light_energy = .58
 		environment.fog_light_color = Color("c9b9a5")
@@ -434,6 +437,10 @@ func start(count=1,defer_deployment=false):
 		sun.light_color = Color("ffe5c3")
 		sun.light_energy = 1.24
 		sun.rotation_degrees = Vector3(-33,124,0)
+	if active_map()==3:
+		sun.rotation_degrees = Vector3(-55,-41,0)
+		environment.adjustment_saturation = 1.
+		environment.fog_density = .005
 	if snowy: snowfall()
 	if versus:
 		deathmatch.populate(self,count)

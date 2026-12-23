@@ -51,7 +51,7 @@ func _draw():
 	if roster.is_empty(): return
 	var tile = ATLAS.get_size()*.5
 	if side_count:
-		var art = [preload("res://art/previews/village.png"),preload("res://art/previews/district.png"),preload("res://art/previews/relay.png")][map_id]
+		var art = [preload("res://art/previews/village.png"),preload("res://art/previews/district.png"),preload("res://art/previews/relay.png"),preload("res://art/previews/outpost.png")][map_id]
 		draw_texture_rect(art,Rect2(Vector2.ZERO,size),false)
 		draw_rect(Rect2(Vector2.ZERO,size),Color("11172733"))
 	elif side==2:

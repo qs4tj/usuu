@@ -23,7 +23,7 @@ func adjust(row,step):
 	match row:
 		1: count = wrapi(count+step,1,5)
 		2: team_size = wrapi(team_size+step,minimum_size(),9)
-		3: map_id = wrapi(map_id+step,0,3)
+		3: map_id = wrapi(map_id+step,0,R.MAPS.size())
 		_:
 			var i = row-4
 			if i<0 or i>=count: return
@@ -41,6 +41,9 @@ func populate(g,players):
 	spawns = [[],[]]
 	var assigned = [0,0]
 	for side in 2:
+		if map_id==3:
+			spawns[side] = g.arena.spawn_points(side)
+			continue
 		for z in [0,-11,11,4,-5,15,-15,8,-8,18,-18,2,-2]:
 			var cell = g.arena.cell(Vector3(29*(2*side-1),0,z))
 			var point = Vector3(cell.x,.035,cell.y)
@@ -153,6 +156,8 @@ func think(g,a):
 	if not a.target:
 		if a.ammo<R.MAG[a.weapon_id()]*.45: g.reload_gun(a)
 		if a.position.x*dir< -10 and g.elapsed<9:
+			if map_id==3 and a.flank!=0:
+				return [Vector3(-11*dir,0,a.flank),null]
 			return [Vector3(-6*dir,0,a.flank),null]
 		return [nearest.position if nearest else Vector3(0,0,a.flank),null]
 	if a.cooldown<=0 and (a.id!=2 or a.hp<80): g.skill(a)

@@ -232,15 +232,21 @@ func team_hud(g,a,span,ratio):
 	var origin = Vector2(26,24)
 	var center = origin+Vector2(99,70)
 	var radar = Rect2(origin,Vector2(198,140))
+	var scale_factor = 2.25 if g.active_map()==3 else 2.83
 	draw_rect(radar,Color("071219c8"))
 	draw_rect(radar,Color("add6e5ad"),false,1.4)
 	for r in g.arena.obstacles:
-		var rect = Rect2(center+r.position*2.83,r.size*2.83)
+		var rect = Rect2(center+r.position*scale_factor,r.size*scale_factor)
 		if radar.intersects(rect): draw_rect(rect.intersection(radar),Color("657683b5"))
+	if g.active_map()==3:
+		for site in [g.arena.SITE_A,g.arena.SITE_B]:
+			var pos = center+Vector2(site.x,site.z)*scale_factor
+			draw_circle(pos,8.,Color("ac371b"))
+			text(pos+Vector2(0,5),"A" if site==g.arena.SITE_A else "B",14,WHITE,1)
 	for unit in g.soldiers:
 		if unit.hp<=0: continue
 		var ally = unit.team==a.team
-		var mark = center+Vector2(unit.position.x,unit.position.z)*2.83
+		var mark = center+Vector2(unit.position.x,unit.position.z)*scale_factor
 		if not ally:
 			if unit.ping_until>g.elapsed or d.recon[a.team]>g.elapsed: draw_circle(mark,3.5,foe)
 			continue
