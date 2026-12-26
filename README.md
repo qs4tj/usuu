@@ -2,6 +2,14 @@
 
 A Godot 4 local shooter prototype for one to four human players. The opening leads to Multiplayer, Zombies, Settings and Trophies. All menus are in English.
 
+## Sunny and night matches
+
+Choose **Multiplayer → Local → Time of Day** or **Zombies → Arena → Time of Day**. Left and Right switch between Sunny and Night. The saved choice applies to the entire party. In the multiplayer lobby, highlight Arena to inspect the current map at the selected time. Move off Arena to bring back the operator.
+
+Daytime uses the measured sun direction from the two Poly Haven panoramas. Night uses a directional moon, a star and nebula field, and local light from fixtures. The moon uses the NASA SVS CGI Moon Kit color map credited in [Assets](licenses/Assets.txt). The original star and gas density data can be regenerated with `python3 tools/celestial_field.py` using NumPy, SciPy and Pillow.
+
+To reproduce the captures, import with Godot 4.7.2, create a new output directory and run `godot --resolution 1280x720 --audio-driver Dummy --script tools/sky_stills.gd -- /absolute/output/directory`. Use a test profile since the script changes graphics and time settings. Review the eight sunny and night stills before copying them to `art/previews/sky`. Add `menu only` or `gameplay` after the output directory for UI and split-screen captures. Run `godot --headless --fixed-fps 60 --script tools/skylight_test.gd` to verify menu focus, persistence, the packaged textures, the moon and sun, and shared lighting.
+
 ## Multiplayer
 
 Select Multiplayer, then Local. Online is a locked preview with no network services. Choose one to four players, set each team's size up to eight, then use Left or Right on each player row to select a squad and operator. Bots fill unused positions on each team. For example, four players in an 8 vs 8 match receive twelve bots. A squad cannot be made smaller than its human roster. Set two opposing players and 1 vs 1 for a private duel with no bots.

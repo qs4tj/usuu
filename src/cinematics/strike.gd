@@ -51,12 +51,8 @@ func setup(game,operator):
 	cloud.position = TARGET
 	cloud.build(g.models)
 	if witness: hands = g.models.viewmodel($Shots/LastLook,witness.id)
-	var sky = PanoramaSkyMaterial.new()
-	sky.panorama = preload("res://art/field/kloofendal_48d_partly_cloudy_puresky.hdr")
-	sky.energy_multiplier = .56
-	g.environment.sky.sky_material = sky
+	# Keep the selected time of day when the witness looks up.
 	g.environment.fog_density = .0036
-	g.environment.fog_sky_affect = .15
 	timeline.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	timeline.play("detonate")
 	timeline.advance(0)

@@ -7,6 +7,7 @@ const SLATE = "b3bbb9:box_profile_metal_sheet:0.34"
 const BOARD = "c4bfb4:concrete_wall_004:0.25"
 const LAMP = "fff1cd:lit"
 var resources = {}
+var night_windows = false
 
 func prop(key,at,yaw=0.,factor=1.):
 	if not resources.has(key): resources[key] = load("res://art/relay/"+key+"/"+key+".gltf")
@@ -229,6 +230,19 @@ func tower_block(base,height,index):
 	part(root,base+Vector3.UP*height*.5,Vector3(9,height,10),paint)
 	for floor_id in range(1,int(height/3)):
 		part(root,base+Vector3.UP*(height-3*floor_id),Vector3(9.15,1.7,10.15),"354c64")
+		if not night_windows or height-3*floor_id+base.y<1.: continue
+		# Only the inward-facing upper floors are visible from the roof.
+		for column in range(-2,3):
+			var seed_id = index*17 + floor_id*23 + column*7 + int(base.x+base.z)
+			if sin(seed_id*53.47)<.43: continue
+			var glow = "987247:lit" if posmod(seed_id,4) else "506784:lit"
+			var center = base + Vector3.UP*(height-3*floor_id)
+			var across = absf(base.x)>absf(base.z)
+			var offset = Vector3(-signf(base.x)*4.59,0,column*2.+1.) if across else Vector3(column*2.,0,-signf(base.z)*5.09)
+			if across and column==2: continue
+			var size = Vector3(.024,1.59,1.77) if across else Vector3(1.73,1.59,.024)
+			var pane = part(root,center+offset,size,glow)
+			pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for n in [-3,-1,1,3]:
 		part(root,base+Vector3(n,height*.5,0),Vector3(.23,height,10.22),paint)
 	for n in range(-4,5,2):

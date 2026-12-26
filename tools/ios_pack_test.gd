@@ -11,7 +11,11 @@ func _initialize():
 		"src/world/outpost.gd", "art/outpost/outpost.glb", "art/previews/outpost.png",
 		"src/world/snowfield.gd", "art/field/snow_03_nr.png", "art/field/forest_ground_04_nr.png",
 		"art/field/forest_ground_04.jpg", "art/field/snow_03.jpg",
+		"src/world/daylight.gdshader", "src/world/moonlight.gdshader", "src/world/skylight.gd",
+		"art/field/celestial.png", "art/field/lroc_color_poles_1k.jpg",
 	]
+	for period in ["sunny","night"]:
+		for i in 4: paths.append("art/previews/sky/%s%d.webp" % [period,i])
 	for prop in ["drawer_cabinet","modular_industrial_pipes_01","old_military_compressor","vintage_radio_transceiver","wall_clock"]:
 		paths.append("art/relay/%s/%s.gltf" % [prop,prop])
 	for number in range(2, 10):

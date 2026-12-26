@@ -18,8 +18,10 @@ var prepared := false
 var progress := 0.
 
 var side_count := 0
+var landscape: Texture2D
 
-func begin(to:int,arena:int,players:Array,team_size=0):
+func begin(to:int,arena:int,players:Array,team_size=0,preview:Texture2D=null):
+	landscape = preview
 	side_count = team_size
 	destination = to
 	map_id = arena
@@ -50,9 +52,8 @@ func label(p,txt,font_size,color,right=false,bold=true):
 func _draw():
 	if roster.is_empty(): return
 	var tile = ATLAS.get_size()*.5
-	if side_count:
-		var art = [preload("res://art/previews/village.png"),preload("res://art/previews/district.png"),preload("res://art/previews/relay.png"),preload("res://art/previews/outpost.png")][map_id]
-		draw_texture_rect(art,Rect2(Vector2.ZERO,size),false)
+	if side_count and landscape:
+		draw_texture_rect(landscape,Rect2(Vector2.ZERO,size),false)
 		draw_rect(Rect2(Vector2.ZERO,size),Color("11172733"))
 	elif side==2:
 		# Join the attacking sides at an angled split when local seats differ.

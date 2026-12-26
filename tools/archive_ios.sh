@@ -74,9 +74,9 @@ file "$terrain" | tee "$RUNNER_TEMP/terrain.log"
 grep -q 'arm64' "$RUNNER_TEMP/terrain.log"
 mkdir -p "$RUNNER_TEMP/verify/addons/terrain_3d/bin"
 cp -R addons/terrain_3d/bin/*.framework "$RUNNER_TEMP/verify/addons/terrain_3d/bin/"
-cp tools/{ios_pack,stride,movement,outpost}_test.gd "$RUNNER_TEMP/verify/"
+cp tools/{ios_pack,stride,movement,outpost,skylight}_test.gd "$RUNNER_TEMP/verify/"
 cd "$RUNNER_TEMP/verify"
-for test in ios_pack stride movement outpost; do
+for test in ios_pack stride movement outpost skylight; do
   Godot --headless --main-pack "${packs[0]}" --fixed-fps 60 --script "$PWD/${test}_test.gd" 2>&1 | tee "$test.log"
   grep -q 'checks, 0 failures' "$test.log"
   if grep -q 'SCRIPT ERROR' "$test.log"; then exit 1; fi

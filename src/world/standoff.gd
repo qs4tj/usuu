@@ -184,6 +184,12 @@ func inspect_operator(id,profile):
 		display_gun = weapon(root,id+8*(inspection-1))
 		display_gun.scale *= [1.53,1.34,1.8,1.16][id] if inspection==1 else [3.7,3.25,3.65,2.83][id]
 
+func present_operator(enabled):
+	# Suppress both the subject and its key light during map inspection.
+	if preview_id<0: return
+	preview[0].visible = enabled and inspection==0
+	key_light.visible = enabled
+
 func showcase():
 	var rig = preview
 	lens_camera.position = Vector3(.29,1.29,3.73)

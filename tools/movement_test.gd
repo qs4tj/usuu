@@ -38,6 +38,7 @@ func run():
 	var a = v.actor
 	var b = g.soldiers[1]
 	var d = g.director
+	var pre_intro_saturation = g.environment.adjustment_saturation
 	d.begin()
 	g._process(.57)
 	check(v.cam.position.y>15. and not v.hand.visible,"high establishing shot")
@@ -60,7 +61,7 @@ func run():
 		g._physics_process(.4)
 		check(g.elapsed==0.,"waiting time excluded")
 		g._process(1.)
-	check(g.state=="play" and is_equal_approx(g.environment.adjustment_saturation,.78),"restore tuned saturation")
+	check(g.state=="play" and is_equal_approx(g.environment.adjustment_saturation,pre_intro_saturation),"restore tuned saturation")
 	tap(v,JOY_BUTTON_DPAD_LEFT)
 	check(a.id==1 and v.pending==0,"queue role, keep current character")
 	tap(v,JOY_BUTTON_DPAD_RIGHT)

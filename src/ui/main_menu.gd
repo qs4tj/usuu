@@ -16,9 +16,11 @@ const PAGES = {"home":["MULTIPLAYER","ZOMBIES","SETTINGS","TROPHIES"],
 	"access":["MUSIC","RADIO","SUBTITLES","HUD SCALE","BRIGHT RETICLE","STRIKE FLASH","BACK"],
 	"pad":["RUMBLE","ADAPTIVE BRIDGE","STICK DEADZONE","ADS SPEED","AIM ASSIST","BACK"],
 	"operator":["OPERATOR","UNIFORM","WEAPON FINISH","ROTATE","EQUIP"],
-	"arena":["LOCATION","CONFIRM MAP"],
+	"arena":["LOCATION","TIME OF DAY","CONFIRM MAP"],
 	"help":["BACK"],"challenge":["BACK"]}
-const MAP_ART = [preload("res://art/previews/village.png"),preload("res://art/previews/district.png"),preload("res://art/previews/relay.png"),preload("res://art/previews/outpost.png")]
+# Hold only the most recent map thumbnails for this time of day.
+var map_stills = {}
+var preview_night := -1
 const EXTRA = {"access":[["music",0,10,1],["voice",0,10,1],["subtitles",0,1,1],["size",85,115,5],["contrast",0,1,1],["flash",0,1,1]],
 	"pad":[["rumble",0,1,1],["triggers",0,1,1],["deadzone",6,30,2],["ads",20,80,2],["assist",0,100,10]]}
 const SETTINGS = ["graphics","fov","volume","ambience","sensitivity","invert","shake"]
@@ -46,6 +48,7 @@ func rows():
 	if page=="mp_local":
 		var entries = ["START MATCH","PLAYERS","TEAM SIZE","ARENA"]
 		for i in game.deathmatch.count: entries.append("PLAYER 0"+str(i+1))
+		entries.append("TIME OF DAY")
 		entries.append("BACK")
 		return entries
 	if page=="operator" and game.seats[0]>=4: return ["OPERATOR","UNIFORM","ROTATE","EQUIP"]
@@ -85,7 +88,12 @@ func top():
 	if page in ["home","multiplayer"]: return 327
 	return 335 if page=="menu" else 302
 
+func clock_row():
+	if page=="mp_local": return 4+game.deathmatch.count
+	return 1 if page=="arena" else -1
+
 func value(i):
+	if i>=0 and i==clock_row(): return "NIGHT" if game.settings.night else "SUNNY"
 	if page=="mp_local":
 		var d = game.deathmatch
 		if i==1: return str(d.count)+" LOCAL"
@@ -123,6 +131,12 @@ func value(i):
 func change(dir):
 	if page=="roster":
 		nav(dir)
+		return
+	if selected==clock_row():
+		game.settings.night = 1-game.settings.night
+		game.apply_settings()
+		game.audio("tick")
+		queue_redraw()
 		return
 	if page=="mp_local":
 		game.deathmatch.adjust(selected,dir)
@@ -460,9 +474,18 @@ func armory():
 		if focus: text(1380,91,R.KIT[id+8*(focus-1)],46,WHITE,true,true)
 	text(1382,706,"%02d   /   08"%(id+1),31,WHITE,true,true)
 
+func arena_still(id):
+	if preview_night!=game.settings.night:
+		map_stills.clear()
+		preview_night=game.settings.night
+	if not map_stills.has(id):
+		var light = "night" if preview_night else "sunny"
+		map_stills[id] = load("res://art/previews/sky/%s%d.webp" % [light,id])
+	return map_stills[id]
+
 func map_selection():
 	var id = game.map_index
-	draw_texture_rect(MAP_ART[id],Rect2(0,0,1440,810),false)
+	draw_texture_rect(arena_still(id),Rect2(0,0,1440,810),false)
 	for i in 95:
 		box(i*11,0,11,810,Color(.009,.021,.035,.96*(1.-smoothstep(17,95,i))))
 		box(0,758-i*4,1440,4,Color(.006,.014,.025,.94*(1.-smoothstep(11,95,i))))
@@ -473,7 +496,7 @@ func map_selection():
 	text(56,649,"SOUTH   /   "+["LOOKOUT","MARKET"][id],20,DIM,true)
 	for j in 2:
 		var x = 636+j*377
-		draw_texture_rect_region(MAP_ART[j],Rect2(x,506,362,140),Rect2(0,112,1280,495))
+		draw_texture_rect_region(arena_still(j),Rect2(x,506,362,140),Rect2(0,112,1280,495))
 		draw_rect(Rect2(x,506,362,140),ORANGE if j==id else DIM,false,3 if j==id else 1)
 		text(x,679,"0"+str(j+1)+"    /    "+R.MAPS[j].to_upper(),22,ORANGE if j==id else WHITE,true)
 
@@ -528,11 +551,15 @@ func controls_note():
 	var tips = ["Adjust the score and radio separately.","Use subtitles for spoken calls.","Reduce the white flash during the strike."] if page=="access" else ["Double-tap L3 or Shift for a burst of speed.","D-pad left / right or Z / X changes operator.","Aim assist slows the stick near visible enemies.","Set it to 0% to turn it off.","The optional trigger bridge needs one DualSense","and the desktop companion. See README."]
 	for i in tips.size(): text(646,336+i*39,tips[i],24,WHITE if i<2 else DIM)
 
+func showing_map():
+	return page=="mp_local" and selected==3
+
 func preview_seat():
 	if page!="mp_local" or not game.backdrop: return
 	var d = game.deathmatch
 	var id = d.roles[selected-4] if selected>=4 and selected<4+d.count else d.roles[0]
 	if game.backdrop.preview_id!=id: game.backdrop.inspect_operator(id,game.career)
+	game.backdrop.present_operator(not showing_map())
 
 func front():
 	var local_setup = page=="mp_local"
@@ -574,7 +601,7 @@ func front():
 			text(x+242,b-2,"<",24,ink,true)
 			text(x+531,b-2,">",24,ink,true)
 			text(x+272,b-3,value(i),22,ink,true)
-		if local_setup and selected!=3 and i>=4 and i<4+d.count:
+		if local_setup and not showing_map() and i>=4 and i<4+d.count:
 			box(x+w+6,b-30,241,42,Color("090f15cf"))
 			box(x+w+6,b-30,4,42,d.COLORS[d.sides[i-4]])
 			text(x+w+21,b-3,game.source_label(pads[i-4]),18,WHITE,true)
@@ -582,19 +609,26 @@ func front():
 		text(x,596,["TEAM DEATHMATCH","BUNKER 09","OPTIONS","TROPHY ARCHIVE"][selected],27,accent,true)
 		text(x,627,["Two squads. Up to 8 per side. Local split screen and bots.","Fight for the bunker as a survivor or one of the infected.","Adjust graphics, audio and controls.","Track your progress and Dr. Sami recordings."][selected],21,WHITE)
 	elif local_setup:
-		if selected<=3:
+		if showing_map():
 			box(755,169,623,404,Color("070c12eb"))
-			draw_texture_rect(MAP_ART[d.map_id],Rect2(760,174,613,345),false)
+			draw_texture_rect(arena_still(d.map_id),Rect2(760,174,613,345),false)
 			box(760,520,613,2,accent)
 			text(779,556,R.MAPS[d.map_id].to_upper(),28,WHITE,true)
 			text(1350,556,"%02d   /   %02d"%[d.map_id+1,R.MAPS.size()],22,DIM,true,true)
-		text(x,675,"%d LOCAL     /     %d BOTS     /     FIRST TO %d     /     06:00"%[d.count,2*d.team_size-d.count,d.LIMIT],23,accent,true)
-		text(x,713,hint if hint_time>0 else "Change each player's team and operator with Left or Right.",21,WHITE)
-		var seat = selected-4 if selected>=4 and selected<4+d.count else 0
-		var role = d.roles[seat]
-		text(1380,666,R.CALL[role],46,WHITE,true,true)
-		text(1380,697,R.KIT[role]+"   /   "+R.KIT[role+8]+"    +    "+R.SKILL[role],22,accent,true,true)
-		text(1380,723,R.STYLE[role],20,DIM,true,true)
+		text(x,699,"%d LOCAL     /     %d BOTS     /     FIRST TO %d     /     06:00"%[d.count,2*d.team_size-d.count,d.LIMIT],23,accent,true)
+		var tip = "Change each player's team and operator with Left or Right."
+		if showing_map(): tip = "Left or Right to choose an arena."
+		if selected==clock_row(): tip = "Choose sunlight or moonlight for all players."
+		text(x,729,hint if hint_time>0 else tip,21,WHITE)
+		if not showing_map():
+			var seat = selected-4 if selected>=4 and selected<4+d.count else 0
+			var role = d.roles[seat]
+			text(1380,666,R.CALL[role],46,WHITE,true,true)
+			text(1380,697,R.KIT[role]+"   /   "+R.KIT[role+8]+"    +    "+R.SKILL[role],22,accent,true,true)
+			text(1380,723,R.STYLE[role],20,DIM,true,true)
+		else:
+			text(1380,672,"NIGHT    /    MOONLIGHT" if game.settings.night else "DAY    /    CLEAR SUN",25,accent,true,true)
+			text(1380,706,"TEAM DEATHMATCH",21,DIM,true,true)
 	else:
 		text(x,555,hint if hint_time>0 else ["ONLINE PLAY IS COMING SOON","LOCAL TEAM DEATHMATCH","RETURN TO MODE SELECT"][selected],24,accent,true)
 		if selected==1: text(x,591,"1–4 players on this device. Bots fill the open seats.",21,WHITE)

@@ -1,4 +1,5 @@
 extends Node3D
+const Skylight = preload("res://src/world/skylight.gd")
 const R = preload("res://src/roster.gd")
 const Arena = preload("res://src/arena.gd")
 const Actor = preload("res://src/actor.gd")
@@ -49,7 +50,7 @@ func active_map():
 	return deathmatch.map_id if versus else map_index
 
 var seats = [0,4,1,5]
-var settings = {"graphics":1,"fov":75,"volume":7,"ambience":6,"sensitivity":5,"invert":0,"shake":1,"rumble":1,"triggers":0,"music":6,"voice":8,"subtitles":1,"deadzone":16,"ads":38,"assist":60,"contrast":0,"flash":1,"size":100}
+var settings = {"night":0,"graphics":1,"fov":75,"volume":7,"ambience":6,"sensitivity":5,"invert":0,"shake":1,"rumble":1,"triggers":0,"music":6,"voice":8,"subtitles":1,"deadzone":16,"ads":38,"assist":60,"contrast":0,"flash":1,"size":100}
 var headshots = 0
 var config = ConfigFile.new()
 var panels
@@ -87,14 +88,8 @@ func apply_settings():
 		viewport.msaa_3d = Viewport.MSAA_2X if high and views.size()<3 else Viewport.MSAA_DISABLED
 		if viewport!=get_viewport():
 			viewport.scaling_3d_scale = (1. if high else .83) if views.size()==2 else (.83 if high else .67)
-	if arena:
-		if is_instance_valid(sun_light):
-			sun_light.directional_shadow_max_distance = 58. if high and views.size()<=2 else 30.
-			sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if high and views.size()<=2 else DirectionalLight3D.SHADOW_ORTHOGONAL
-		var forward = RenderingServer.get_current_rendering_method()=="forward_plus"
-		environment.sdfgi_enabled = high and forward and views.size()==1
-		environment.volumetric_fog_enabled = high and forward and views.size()==1
-		environment.volumetric_fog_density = .008
+	if arena and is_instance_valid(sun_light):
+		Skylight.tune(environment,sun_light,high,views.size())
 	for v in views:
 		v.actor.animator.shake = settings.shake
 		v.actor.animator.view_fov = settings.fov
@@ -189,7 +184,9 @@ func transition_to(to:int):
 	audio("travel")
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	if versus: ids = deathmatch.roles.slice(0,deathmatch.count)
-	loading.begin(to,active_map(),ids,deathmatch.team_size if versus else 0)
+	var preview = ui.arena_still(active_map()) if versus else null
+	loading.begin(to,active_map(),ids,deathmatch.team_size if versus else 0,preview)
+	ui.map_stills.clear()
 
 func advance_loading(dt):
 	var complete = loading.tick(dt)
@@ -205,6 +202,7 @@ func advance_loading(dt):
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	if not complete: return
 	loading.hide()
+	loading.landscape = null
 	world.show()
 	panels.show()
 	if loading.destination>0: director.begin()
@@ -383,7 +381,9 @@ func lamp(at,tint,power,radius):
 func start(count=1,defer_deployment=false):
 	reset_world()
 	match active_map():
-		2: arena = preload("res://src/world/relay.gd").new()
+		2:
+			arena = preload("res://src/world/relay.gd").new()
+			arena.night_windows = settings.night==1
 		3: arena = preload("res://src/world/outpost.gd").new()
 		_: arena = Arena.new()
 	squad = preload("res://src/systems/squad.gd").new()
@@ -397,51 +397,7 @@ func start(count=1,defer_deployment=false):
 		recordings = preload("res://src/world/recordings.gd").new()
 		recordings.setup(stage,map_index,trophies)
 	var snowy = active_map()==0
-	var sky = ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color("386695" if snowy else "52556c")
-	sky.sky_horizon_color = Color("9eb6cb" if snowy else "e8ad82")
-	sky.sky_curve = .5
-	sky.ground_horizon_color = sky.sky_horizon_color
-	environment.sky = Sky.new()
-	var cloudscape = PanoramaSkyMaterial.new()
-	cloudscape.panorama = preload("res://art/field/kloofendal_48d_partly_cloudy_puresky.hdr") if snowy else preload("res://art/field/autumn_field_puresky.hdr")
-	cloudscape.energy_multiplier = .43 if snowy else .73
-	environment.sky.sky_material = cloudscape
-	environment.fog_sky_affect = .24
-	environment.glow_enabled = true
-	environment.glow_intensity = .52
-	environment.background_mode = Environment.BG_SKY
-	environment.ambient_light_energy = .67
-	environment.tonemap_exposure = .91
-	environment.ambient_light_color = Color("b8d1ed" if snowy else "b3bdd1")
-	environment.fog_enabled = true
-	environment.fog_density = .016 if snowy else .010
-	environment.fog_light_color = sky.sky_horizon_color
-	var sun = DirectionalLight3D.new()
-	world.add_child(sun)
-	sun_light = sun
-	sun.rotation_degrees = Vector3(-39, -35 if snowy else 136,0)
-	sun.light_color = Color("fff0db" if snowy else "ffcf9c")
-	sun.light_energy = 1.13 if snowy else 1.61
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 68.
-	sun.shadow_bias = .045
-	if active_map()>=2:
-		environment.ambient_light_color = Color("ced6de")
-		environment.ambient_light_energy = .58
-		environment.fog_light_color = Color("c9b9a5")
-		environment.fog_density = .009
-		environment.fog_sky_affect = .54
-		environment.adjustment_enabled = true
-		environment.adjustment_saturation = .78
-		environment.adjustment_contrast = 1.09
-		sun.light_color = Color("ffe5c3")
-		sun.light_energy = 1.24
-		sun.rotation_degrees = Vector3(-33,124,0)
-	if active_map()==3:
-		sun.rotation_degrees = Vector3(-55,-41,0)
-		environment.adjustment_saturation = 1.
-		environment.fog_density = .005
+	sun_light = Skylight.setup(world,environment,active_map(),settings.night==1)
 	if snowy: snowfall()
 	if versus:
 		deathmatch.populate(self,count)
@@ -849,7 +805,7 @@ func _physics_process(dt):
 	if not bots_only and not versus: recordings.update(elapsed,views)
 	if effects.flakes:
 		effects.flakes.gravity = Vector3(.24+.32*sin(elapsed*.48),-.25,.13)
-		environment.fog_density = .016+.005*sin(elapsed*.42)
+		environment.fog_density = (Skylight.NIGHT_FOG[0] if settings.night else Skylight.DAY_FOG[0])+.0018*sin(elapsed*.42)
 	notice_time -= dt
 	scan -= dt
 	if door_open: arena.gate.position.y = minf(4.6,arena.gate.position.y+dt*4.)
