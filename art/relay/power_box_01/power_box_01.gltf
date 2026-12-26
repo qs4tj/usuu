@@ -25,7 +25,7 @@
       ],
       "translation": [
         -0.1638297140598297,
-        0.000004995614290237427,
+        4.995614290237427e-06,
         0.04318104311823845
       ]
     },
@@ -48,6 +48,10 @@
         "metallicRoughnessTexture": {
           "index": 2
         }
+      },
+      "occlusionTexture": {
+        "index": 2,
+        "strength": 0.7
       }
     }
   ],

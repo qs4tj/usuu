@@ -1,7 +1,7 @@
 """From the Godot root: blender -b -t 2 -P tools/outpost.py -- ../outpost/v1
 Plan coordinates are metres east, south, up. Export collision with the art.
 """
-import bpy, sys, math
+import bpy, bmesh, sys, math
 from math import pi, sin, cos, sqrt
 from mathutils import Vector
 from pathlib import Path
@@ -12,7 +12,7 @@ dest.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = 'CYCLES'
-scene.cycles.samples = 20
+scene.cycles.samples = 14
 scene.cycles.use_denoising = False
 scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = 'PNG'
@@ -35,7 +35,8 @@ palette = dict(ink='202c36', steel='536271', silver='a4b3b8', ivory='e6e5d7',
                amber='ffb623', red='d54a25', blue='0d7082', navy='20445b',
                jade='479096', lamp='ffdf9b', rubber='141d24', glass='203e50',
                paint='ded8bd', concrete='a2a6a3', deck='6e716f', stripe='f4531c')
-textures = {'concrete':'concrete_wall_004', 'deck':'worn_asphalt'}
+textures = {'concrete':'concrete_wall_004', 'deck':'worn_asphalt', 'steel':'metal_plate',
+            'blue':'box_profile_metal_sheet','navy':'box_profile_metal_sheet','red':'box_profile_metal_sheet'}
 materials = {}
 for name,hexcode in palette.items():
     mat = bpy.data.materials.new(name)
@@ -47,17 +48,20 @@ for name,hexcode in palette.items():
     if name in ('steel','silver','ink'): shader.inputs['Metallic'].default_value = .45
     if name=='lamp':
         shader.inputs['Emission Color'].default_value = color
-        shader.inputs['Emission Strength'].default_value = 3
+        shader.inputs['Emission Strength'].default_value = 1.3
     if name in textures:
-        for suffix,channel in [('', 'Base Color'),('_n','Normal')]:
+        for suffix,channel in [('', 'Base Color'),('_n','Normal'),('_r','Roughness')]:
+            if not suffix and name not in ('deck','concrete'):
+                continue
             path = Path('art/field',textures[name]+suffix+'.jpg').resolve()
             node = mat.node_tree.nodes.new('ShaderNodeTexImage')
-            node.image = bpy.data.images.load(str(path))
+            node.image = bpy.data.images.load(str(path),check_existing=True)
             feed = node.outputs['Color']
             if suffix:
                 node.image.colorspace_settings.name = 'Non-Color'
+            if channel=='Normal':
                 normal = mat.node_tree.nodes.new('ShaderNodeNormalMap')
-                normal.inputs['Strength'].default_value = .55
+                normal.inputs['Strength'].default_value = .48 if name in ('deck','concrete') else .27
                 mat.node_tree.links.new(feed,normal.inputs['Color'])
                 feed = normal.outputs['Normal']
             mat.node_tree.links.new(feed,shader.inputs[channel])
@@ -250,7 +254,7 @@ def dish(x,z):
         for j in range(6):
             a,b = .02+j*.64,.66+j*.64
             mesh('ivory' if i%4 else 'silver',
-                 [polar(i,a),polar(i,b),polar(i+1,b),polar(i+1,a)],[(0,1,2,3),(3,2,1,0)])
+                 [polar(i,a),polar(i,b),polar(i+1,b),polar(i+1,a)],[(0,1,2,3)])
             if i%3==0:
                 tube(xyz(polar(i,a)),xyz(polar(i,b)),.036,'steel',6)
         tube(xyz(polar(i,3.86)),xyz(polar(i+1,3.86)),.082,'ivory')
@@ -497,16 +501,43 @@ for name,(vertices,faces,slots) in parts.items():
     scene.collection.objects.link(obj)
     names = sorted(set(slots))
     for key in names: data.materials.append(materials[key])
+    # Atlas-independent UVs repeat at 4 metres per tile. Keep the authored
+    # global scale at the boundaries of adjacent districts.
     uv = data.uv_layers.new()
     for poly,key in zip(data.polygons,slots):
         poly.material_index = names.index(key)
-        if key in textures:
+        if poly.area>0:
             n = poly.normal
             drop = max(range(3), key=lambda i:abs(n[i]))
             for idx in poly.loop_indices:
                 p = data.vertices[data.loops[idx].vertex_index].co
                 uv.data[idx].uv = (p[(drop+1)%3]/4,p[(drop+2)%3]/4)
 
+
+    bm = bmesh.new()
+    bm.from_mesh(data)
+    bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4])
+    bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.calc_area()<1.e-12],context='FACES_ONLY')
+    bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS')
+    bm.to_mesh(data)
+    bm.free()
+    data.update()
+    # District pivots are at the centre of each footprint on its base plane.
+    corners = [Vector(c) for c in obj.bound_box]
+    pivot = sum(corners,Vector()) / 8.
+    pivot.z = min(c.z for c in corners)
+    for vertex in data.vertices:
+        vertex.co -= pivot
+    obj.location = pivot
+    data.update()
+    # Moving to district space can collapse tiny triangles at single precision.
+    bm = bmesh.new()
+    bm.from_mesh(data)
+    bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.calc_area()<1.e-10],context='FACES_ONLY')
+    bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS')
+    bm.to_mesh(data)
+    bm.free()
+    data.update()
 
 bpy.ops.file.pack_all()
 bpy.ops.export_scene.gltf(filepath=str(dest/'outpost.glb'),export_format='GLB',

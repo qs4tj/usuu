@@ -8,7 +8,12 @@ func _initialize():
 		"art/taskforce/fieldkit.glb", "media/opening.ogv", "media/opening_audio.wav",
 		"media/soundtrack.ogg", "media/growl.wav", "src/world/relay.gd",
 		"src/players/fall_rig.gd", "src/ui/role_preview.gd",
+		"src/world/outpost.gd", "art/outpost/outpost.glb", "art/previews/outpost.png",
+		"src/world/snowfield.gd", "art/field/snow_03_nr.png", "art/field/forest_ground_04_nr.png",
+		"art/field/forest_ground_04.jpg", "art/field/snow_03.jpg",
 	]
+	for prop in ["drawer_cabinet","modular_industrial_pipes_01","old_military_compressor","vintage_radio_transceiver","wall_clock"]:
+		paths.append("art/relay/%s/%s.gltf" % [prop,prop])
 	for number in range(2, 10):
 		paths.append("media/sami/%02d.ogg" % number)
 	for number in [4, 7, 9]:

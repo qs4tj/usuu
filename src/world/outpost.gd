@@ -19,6 +19,7 @@ func setup(parent,_snow):
 		var box = wall(at,size,"",true,not is_deck and row[6]==0)
 		box.rotation.z = row[6]
 		if is_deck or row[6]!=0: continue
+		if size.y>=4. and at.y-size.y*.5<=.01: mask_wall(at,size)
 		if at.y>0 and at.y<.8 and size.x>1.5:
 			for side in [-1,1]:
 				cover_nodes.append(at*Vector3(1,0,1)+Vector3(0,0,side*1.12))

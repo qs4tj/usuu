@@ -83,6 +83,7 @@ func apply_settings():
 	var high = settings.graphics==1
 	if backdrop: backdrop.lighting(high)
 	for viewport in get_tree().get_nodes_in_group("player_screen")+[get_viewport()]:
+		viewport.use_occlusion_culling = true
 		viewport.msaa_3d = Viewport.MSAA_2X if high and views.size()<3 else Viewport.MSAA_DISABLED
 		if viewport!=get_viewport():
 			viewport.scaling_3d_scale = (1. if high else .83) if views.size()==2 else (.83 if high else .67)

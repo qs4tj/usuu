@@ -50,6 +50,10 @@
         "metallicRoughnessTexture": {
           "index": 3
         }
+      },
+      "occlusionTexture": {
+        "index": 3,
+        "strength": 0.7
       }
     },
     {
@@ -72,6 +76,10 @@
         "metallicRoughnessTexture": {
           "index": 6
         }
+      },
+      "occlusionTexture": {
+        "index": 6,
+        "strength": 0.7
       }
     }
   ],
@@ -180,7 +188,7 @@
       "min": [
         -0.13672421872615814,
         -0.21495330333709717,
-        1.702955643168025e-8
+        1.702955643168025e-08
       ],
       "type": "VEC3"
     },

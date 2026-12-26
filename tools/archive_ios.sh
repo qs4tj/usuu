@@ -66,7 +66,14 @@ unzip -tq "$ipa"
 echo "BUILD_KIND=$kind" >> "$GITHUB_ENV"
 packs=("$output"/Payload/*.app/*.pck)
 [[ "${#packs[@]}" == 1 ]]
-mkdir -p "$RUNNER_TEMP/verify"
+# Verify the arm64 runtime is in the actual packaged app. The host-side
+# PCK smoke tests use the matching macOS library, never the device binary.
+terrain=$(find "$output/Payload" -type f -iname '*libterrain*' -print | head -n 1)
+test -n "$terrain"
+file "$terrain" | tee "$RUNNER_TEMP/terrain.log"
+grep -q 'arm64' "$RUNNER_TEMP/terrain.log"
+mkdir -p "$RUNNER_TEMP/verify/addons/terrain_3d/bin"
+cp -R addons/terrain_3d/bin/*.framework "$RUNNER_TEMP/verify/addons/terrain_3d/bin/"
 cp tools/{ios_pack,stride,movement,outpost}_test.gd "$RUNNER_TEMP/verify/"
 cd "$RUNNER_TEMP/verify"
 for test in ios_pack stride movement outpost; do

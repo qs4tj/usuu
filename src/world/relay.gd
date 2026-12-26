@@ -27,6 +27,27 @@ func prop(key,at,yaw=0.,factor=1.):
 	p.scale = Vector3.ONE*factor
 	return p
 
+func fence_run(side):
+	# Three separate culling sectors per side. Copy the exact transforms and
+	# imported materials. Fine chain link doesn't need to cast distant shadows.
+	var panel = prop("modular_chainlink_fence",Vector3(-8.5*2.04,1.42,24.19*side),0,1.1)
+	for piece in panel.find_children("*","MeshInstance3D",true,false):
+		var local = root.global_transform.affine_inverse()*piece.global_transform
+		for sector in 3:
+			var instances = MultiMesh.new()
+			instances.transform_format = MultiMesh.TRANSFORM_3D
+			instances.mesh = piece.mesh
+			instances.instance_count = 6
+			for i in 6:
+				instances.set_instance_transform(i,local.translated(Vector3.RIGHT*2.04*(6*sector+i)))
+			var fence = MultiMeshInstance3D.new()
+			fence.multimesh = instances
+			fence.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			fence.visibility_range_end = 52.
+			fence.visibility_range_end_margin = 2.
+			root.add_child(fence)
+	panel.free()
+
 func setup(parent,_snow):
 	root = pivot(parent)
 	snow = false
@@ -35,8 +56,7 @@ func setup(parent,_snow):
 	root.add_child(solid)
 	wall(Vector3(0,-.22,0),Vector3(68,.44,48),DECK)
 	for s in [-1,1]:
-		for i in range(-9,9):
-			prop("modular_chainlink_fence",Vector3(i*2.04+1.02,1.42,24.19*s),0,1.1)
+		fence_run(s)
 		for i in range(-9,10):
 			part(root,Vector3(i*2.04,2.72,24.19*s),Vector3(.09,2.68,.09),IRON,"c")
 		rod(root,Vector3(-18.4,3.98,24.19*s),Vector3(18.4,3.98,24.19*s),.07,IRON)
@@ -116,7 +136,7 @@ func office(s):
 		wall(Vector3(x,2,d*19.5),Vector3(15.4,4,.4),PANEL)
 		# Glazed interior dividers with walking space at both ends.
 		wall(Vector3(25.6*s,.65,d*7.8),Vector3(5.4,1.3,.17),PANEL)
-		wall(Vector3(25.6*s,2.49,d*7.8),Vector3(5.4,2.42,.08))
+		wall(Vector3(25.6*s,2.49,d*7.8),Vector3(5.47,2.42,.1))
 		var glass = part(root,Vector3(25.6*s,2.49,d*7.8),Vector3(5.4,2.42,.06),"82adbb")
 		var pane = glass.material_override
 		pane.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

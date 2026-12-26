@@ -101,16 +101,24 @@ func batch(parent):
 	for child in parent.get_children():
 		if child is MeshInstance3D:
 			var key = [child.mesh,child.material_override,child.cast_shadow]
+			if child.has_meta("perimeter"): key.append(child.get_meta("perimeter"))
 			if not buckets.has(key): buckets[key] = []
 			buckets[key].append(child)
 	for key in buckets:
 		var nodes = buckets[key]
-		if nodes.size()<3: continue
+		if nodes.size()<3 and key.size()==3: continue
 		var mm = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = key[0]
 		mm.instance_count = nodes.size()
+		var far_mesh
+		if key.size()==4:
+			far_mesh = MultiMesh.new()
+			far_mesh.transform_format = MultiMesh.TRANSFORM_3D
+			far_mesh.mesh = key[0].get_meta("lod")
+			far_mesh.instance_count = nodes.size()
 		for i in nodes.size():
+			if far_mesh: far_mesh.set_instance_transform(i,nodes[i].transform)
 			mm.set_instance_transform(i,nodes[i].transform)
 			nodes[i].free()
 		var inst = MultiMeshInstance3D.new()
@@ -118,3 +126,12 @@ func batch(parent):
 		inst.material_override = key[1]
 		inst.cast_shadow = key[2]
 		parent.add_child(inst)
+		if key.size()==4:
+			var distant = MultiMeshInstance3D.new()
+			distant.multimesh = far_mesh
+			distant.material_override = key[1]
+			distant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			inst.visibility_range_end = 44.
+			distant.visibility_range_begin = 44.
+			distant.visibility_range_end = 88.
+			parent.add_child(distant)

@@ -45,7 +45,11 @@ func populate(g,players):
 		if map_id==3:
 			spawns[side] = g.arena.spawn_points(side)
 			continue
-		for z in [0,-11,11,4,-5,15,-15,8,-8,18,-18,2,-2]:
+		# Place both teams behind office walls or hard cover, away from
+		# sightlines through opposing doors. Keep reserve slots for respawns.
+		var rows = [0,-8,11,4,-5,15,-15,18,-18,-2]
+		if map_id==2: rows = [4,-4,8,-8,6,-6,10,-10]
+		for z in rows:
 			var cell = g.arena.cell(Vector3(29*(2*side-1),0,z))
 			var point = Vector3(cell.x,.035,cell.y)
 			if point not in spawns[side]: spawns[side].append(point)

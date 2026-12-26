@@ -1,6 +1,6 @@
 {
   "asset": {
-    "generator": "Khronos glTF Blender I/O v5.1.19",
+    "generator": "Khronos glTF Blender I/O v4.3.47",
     "version": "2.0"
   },
   "scene": 0,
@@ -15,7 +15,12 @@
   "nodes": [
     {
       "mesh": 0,
-      "name": "old_military_compressor"
+      "name": "old_military_compressor",
+      "translation": [
+        -0.42198482155799866,
+        -0.0016261767596006393,
+        -4.218816757202148
+      ]
     }
   ],
   "materials": [
@@ -32,6 +37,10 @@
         "metallicRoughnessTexture": {
           "index": 2
         }
+      },
+      "occlusionTexture": {
+        "index": 2,
+        "strength": 0.7
       }
     },
     {
@@ -48,6 +57,10 @@
         "metallicRoughnessTexture": {
           "index": 5
         }
+      },
+      "occlusionTexture": {
+        "index": 5,
+        "strength": 0.7
       }
     }
   ],
@@ -128,35 +141,35 @@
     {
       "bufferView": 0,
       "componentType": 5126,
-      "count": 58183,
+      "count": 62152,
       "max": [
-        -0.12284350395202637,
-        1.1774601936340332,
-        -3.381044864654541
+        0.2991413176059723,
+        1.1790863275527954,
+        0.8377718925476074
       ],
       "min": [
-        -0.721126139163971,
-        -0.0016261767596006393,
-        -5.056589126586914
+        -0.2991413176059723,
+        0,
+        -0.8377723693847656
       ],
       "type": "VEC3"
     },
     {
       "bufferView": 1,
       "componentType": 5126,
-      "count": 58183,
+      "count": 62152,
       "type": "VEC3"
     },
     {
       "bufferView": 2,
       "componentType": 5126,
-      "count": 58183,
+      "count": 62152,
       "type": "VEC2"
     },
     {
       "bufferView": 3,
       "componentType": 5123,
-      "count": 236358,
+      "count": 236346,
       "type": "SCALAR"
     },
     {
@@ -164,14 +177,14 @@
       "componentType": 5126,
       "count": 170,
       "max": [
-        -0.38528716564178467,
-        0.8735313415527344,
-        -3.6391515731811523
+        0.03669765591621399,
+        0.8751575350761414,
+        0.5796651840209961
       ],
       "min": [
-        -0.4110568165779114,
-        0.8516324162483215,
-        -3.6649210453033447
+        0.01092800498008728,
+        0.8532586097717285,
+        0.5538957118988037
       ],
       "type": "VEC3"
     },
@@ -197,50 +210,50 @@
   "bufferViews": [
     {
       "buffer": 0,
-      "byteLength": 698196,
+      "byteLength": 745824,
       "byteOffset": 0,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 698196,
-      "byteOffset": 698196,
+      "byteLength": 745824,
+      "byteOffset": 745824,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 465464,
-      "byteOffset": 1396392,
+      "byteLength": 497216,
+      "byteOffset": 1491648,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 472716,
-      "byteOffset": 1861856,
+      "byteLength": 472692,
+      "byteOffset": 1988864,
       "target": 34963
     },
     {
       "buffer": 0,
       "byteLength": 2040,
-      "byteOffset": 2334572,
+      "byteOffset": 2461556,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 2040,
-      "byteOffset": 2336612,
+      "byteOffset": 2463596,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 1360,
-      "byteOffset": 2338652,
+      "byteOffset": 2465636,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 1536,
-      "byteOffset": 2340012,
+      "byteOffset": 2466996,
       "target": 34963
     }
   ],
@@ -252,7 +265,7 @@
   ],
   "buffers": [
     {
-      "byteLength": 2341548,
+      "byteLength": 2468532,
       "uri": "old_military_compressor.bin"
     }
   ]

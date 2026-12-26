@@ -11,6 +11,56 @@ var snow
 var gate
 var obstacles = []
 var grid = AStarGrid2D.new()
+var terrain
+var navigation
+var navigation_bounds
+var masks = []
+
+func mask_wall(at,size):
+	# The proxy stays inside an opaque, axis-aligned wall. Never mask a door,
+	# glass, chain link, a ramp or a small prop using an approximate box.
+	if size.y<2.45 or maxf(size.x,size.z)<3.5 or minf(size.x,size.z)<.34: return
+	var mask_node = OccluderInstance3D.new()
+	var bounds = BoxOccluder3D.new()
+	bounds.size = size-Vector3.ONE*.24
+	mask_node.occluder = bounds
+	mask_node.position = at
+	root.add_child(mask_node)
+	masks.append(mask_node)
+
+func bake_routes(locked):
+	# Bake from authored colliders, never from visual meshes or foliage.
+	if not navigation:
+		navigation = NavigationRegion3D.new()
+		navigation.name = "InfantryRoutes"
+		root.add_child(navigation)
+	var source = NavigationMeshSourceGeometryData3D.new()
+	var boxes = {}
+	for col in solid.get_children():
+		if col is CollisionShape3D and not col.disabled and col.shape is BoxShape3D:
+			var size = col.shape.size
+			if not boxes.has(size):
+				var mesh = BoxMesh.new()
+				mesh.size = size
+				boxes[size] = mesh.get_mesh_arrays()
+			source.add_mesh_array(boxes[size],col.transform)
+	if locked:
+		var seal = BoxMesh.new()
+		seal.size = Vector3(3,3,.46)
+		source.add_mesh_array(seal.get_mesh_arrays(),Transform3D(Basis.IDENTITY,Vector3(0,1.5,-14)))
+	var nav = NavigationMesh.new()
+	nav.cell_size = .25
+	nav.cell_height = .25
+	nav.agent_radius = .5
+	nav.agent_height = 2.
+	nav.agent_max_climb = .25
+	nav.agent_max_slope = 36.
+	nav.filter_baking_aabb = navigation_bounds
+	nav.filter_ledge_spans = true
+	nav.filter_walkable_low_height_spans = true
+	NavigationServer3D.bake_from_source_geometry_data(nav,source)
+	navigation.navigation_mesh = nav
+
 
 func wall(at,size,material="",record=true,obstacle=true):
 	var col = CollisionShape3D.new()
@@ -20,7 +70,9 @@ func wall(at,size,material="",record=true,obstacle=true):
 		solid.add_child(col)
 		if obstacle and at.y>=0 and at.y-size.y/2<1.8:
 			obstacles.append(Rect2(at.x-size.x/2,at.z-size.z/2,size.x,size.z))
-	if material!="": part(root,at,size,material)
+	if material!="":
+		part(root,at,size,material)
+		if record and obstacle: mask_wall(at,size)
 	col.position = at
 	return col
 
@@ -165,7 +217,9 @@ func setup(parent,is_snow):
 	snow = is_snow
 	solid = StaticBody3D.new()
 	root.add_child(solid)
-	wall(Vector3(0,-.16,0),Vector3(120,.32,120),"dde6ef:snow_03:0.18" if snow else "96938c:worn_asphalt:0.17")
+	if snow: terrain = preload("res://src/world/snowfield.gd").build(root)
+	var floor_mat = "dde6ef:snow_03:0.18" if snow else "96938c:worn_asphalt:0.17"
+	wall(Vector3(0,-.16,0),Vector3(120,.32,120),"" if terrain else floor_mat)
 	for s in [-1,1]:
 		wall(Vector3(s*34.4,2,0),Vector3(.8,4,49),IRON)
 		wall(Vector3(0,2,s*24.4),Vector3(68,4,.8),IRON)
@@ -308,9 +362,13 @@ func build_grid(locked, region=Rect2i(-34,-24,69,49)):
 	if locked:
 		for x in range(-1,2): grid.set_point_solid(Vector2i(x,-14))
 
+	navigation_bounds = AABB(Vector3(region.position.x,-1,region.position.y),Vector3(region.size.x-1,7,region.size.y-1))
+	bake_routes(locked)
+
 func unlock():
 	gate.collision_layer = 0
 	for x in range(-1,2): grid.set_point_solid(Vector2i(x,-14),false)
+	bake_routes(false)
 
 func cell(p):
 	var key = Vector2i(roundi(p.x),roundi(p.z))
@@ -354,7 +412,9 @@ func conifer(x,z,h):
 	part(root,at+Vector3.UP*h*.405,Vector3(.32,h*.81,.32),"664838:pine_bark:0.7","c")
 	var tree = part(root,at,Vector3.ONE*h,"344138","fir"+str(posmod(int(h*79),3)),Vector3(0,x*39+z*76,0))
 	tree.material_override = tree_material
-	if absf(z)>27 or absf(x)>35: tree.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if absf(z)>25 or absf(x)>35:
+		tree.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tree.set_meta("perimeter",Vector2i(floori(x/24.),floori(z/24.)))
 
 func source(at,c,power,radius):
 	var light = OmniLight3D.new()
