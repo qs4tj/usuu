@@ -1,0 +1,5 @@
+Soldiers vs Zombies 1.2
+Source commit 9aee3b3f7c963de4fcb75ee372c4da8279c220b1
+Release ios-51984384210
+Unsigned IPA SHA256 7f1361c1bcf0294a786a0b9425a3be37be8a3242913c2239c7290fc6b02341b3
+Run scripts in the source repository. See MAP_AUDIT.md.
