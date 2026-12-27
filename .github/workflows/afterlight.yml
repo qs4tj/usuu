@@ -1,0 +1,58 @@
+name: Afterlight iOS archive
+on:
+  workflow_dispatch:
+  push:
+    branches: [wasd-rebuild]
+
+permissions:
+  contents: write
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 35
+    env:
+      GODOT_VERSION: 4.7.2-stable
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and matching templates
+        shell: bash
+        run: |
+          release="https://github.com/godotengine/godot-builds/releases/download/$GODOT_VERSION"
+          curl -fsSL --retry 3 "$release/Godot_v$GODOT_VERSION"_macos.universal.zip -o "$RUNNER_TEMP/godot.zip"
+          curl -fsSL --retry 3 "$release/Godot_v$GODOT_VERSION"_export_templates.tpz -o "$RUNNER_TEMP/templates.zip"
+          ditto -x -k "$RUNNER_TEMP/godot.zip" "$RUNNER_TEMP/godot"
+          ditto -x -k "$RUNNER_TEMP/templates.zip" "$RUNNER_TEMP/templates"
+          template_dir="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION/-/.}"
+          mkdir -p "$template_dir"
+          cp "$RUNNER_TEMP/templates/templates/ios.zip" "$template_dir/"
+          echo "$RUNNER_TEMP/godot/Godot.app/Contents/MacOS" >> "$GITHUB_PATH"
+      - name: Generate Xcode project
+        shell: bash
+        run: |
+          # Godot requires a nonempty team field even when only generating the project.
+          sed -i '' 's/^application\/app_store_team_id=""/application\/app_store_team_id="AAAAAAAAAA"/' export_presets.cfg
+          mkdir -p "$RUNNER_TEMP/ios"
+          Godot --headless --editor --import
+          Godot --headless --fixed-fps 60 --script tests/verify.gd 2>&1 | tee "$RUNNER_TEMP/verify.log"
+          grep -q 'checks, 0 failures' "$RUNNER_TEMP/verify.log"
+          if grep -q 'ERROR:' "$RUNNER_TEMP/verify.log"; then exit 1; fi
+          Godot --headless --export-release iOS "$RUNNER_TEMP/ios/SoldiersVsZombies.ipa"
+      - name: Archive for manual signing and test the actual IPA data
+        run: bash tools/archive_ios.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Afterlight-unsigned
+          path: ${{ runner.temp }}/Afterlight.ipa
+          if-no-files-found: error
+      - name: Publish to the private game repository
+        if: github.ref == 'refs/heads/wasd-rebuild'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          shasum -a 256 Afterlight.ipa > Afterlight.sha256
+          gh release create "wasd-$GITHUB_RUN_ID" Afterlight.ipa Afterlight.sha256 \
+            -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Afterlight • WASD rebuild $GITHUB_RUN_NUMBER" \
+            --notes "Soldiers vs Zombies 2.0. Manual signing required. Independent bundle com.soldiersvszombies.afterlight. Three modes, three sectors, eight operators, local split screen and bots. Tested with the packaged Godot data on macOS. Device testing pending."

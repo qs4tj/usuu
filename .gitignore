@@ -1,2 +1,5 @@
-.godot/
-*.pck
+.godot
+*.blend*
+*.tmp
+__pycache__
+*.ipa

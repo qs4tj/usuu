@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="sun" x2="0.3" y2="1"><stop stop-color="#ffd161"/><stop offset="1" stop-color="#fa5d0e"/></linearGradient>
+ <linearGradient id="coal" x2="0.7" y2="1"><stop stop-color="#233044"/><stop offset="1" stop-color="#070d12"/></linearGradient>
+</defs>
+<path fill="url(#coal)" d="M0 0H1024V1024H0Z"/>
+<g fill="url(#sun)" transform="skewX(-15)"><path d="M351 134H504V890H351ZM571 134H724V890H571ZM791 134H944V890H791Z"/></g>
+<path fill="#101620" stroke="#101620" stroke-width="24" d="M226 385L286 295L384 243L514 232L653 252L762 338L798 455L769 642L652 683L601 796L418 790L380 678L241 628Z"/>
+<path fill="#52616a" d="M220 438L283 336L398 271L565 256L718 310L782 438L714 362L537 321L321 364Z"/>
+<path fill="url(#sun)" d="M256 459L494 500L468 565L346 553L282 523ZM530 500L772 451L741 524L687 552L556 566Z"/>
+<path fill="#d2c2a5" d="M401 627L471 586H552L622 627L582 742L560 701L544 762H531L509 685L495 760L467 749L452 694L429 738Z"/>
+<g fill="#fa8529"><circle cx="334" cy="635" r="52"/><circle cx="687" cy="635" r="52"/></g>
+<g fill="#1b2128"><circle cx="334" cy="635" r="31"/><circle cx="687" cy="635" r="31"/></g>
+</svg>

@@ -1,0 +1,12 @@
+Soldiers vs Zombies • Afterlight
+Original soundtrack provided by the game creator. All rights reserved.
+SHA-256 dba3f18966a3f679328d9e3b5f245aa5ad80436f8922fd6ea7ca11f83c22a778
+The score is used unchanged. Other effects are synthesized at runtime.
+Rajdhani under the SIL Open Font License. See Rajdhani.txt.
+Godot Engine and bundled dependencies. See Godot.txt.
+
+New authored models, animations, procedural materials, arenas and game code.
+Authoring tools include Blender 4.3.2 and WASD Engine's wasd_model and wasd_check.
+https://github.com/WASDEngine/WASD-Engine/tree/23d80391600e65627f4f7eb6123853cdbc3cb7b9
+WASD tools are GPL-3.0 build dependencies fetched separately. The game does not ship those tools.
+This release does not include third-party character libraries, archival broadcasts or previous game scenes.
