@@ -5,7 +5,7 @@ func _initialize():
 	call_deferred("run")
 
 func capture(title):
-	for i in 3:await RenderingServer.frame_post_draw
+	for i in 2:await RenderingServer.frame_post_draw
 	var filename=prefix+title+".webp"
 	root.get_texture().get_image().save_webp(filename,true,.94)
 	print("SHOT ",filename)
@@ -31,6 +31,11 @@ func run():
 	p.position=Vector3(-6,0,-4)
 	p.rotation.y=-2.08
 	await capture("hub")
+	game.controls_io.press(0,"aim",true)
+	p.ads=1.
+	p.animate(0.)
+	await capture("sight")
+	game.controls_io.press(0,"aim",false)
 	game.choice[0]=5
 	game.arena=0
 	game.night=true
@@ -38,6 +43,7 @@ func run():
 	game.intro=.01
 	await physics_frame
 	await capture("snow")
+	game.choice=[0,4,1,5]
 	game.local_count=4
 	game.arena=1
 	game.night=false

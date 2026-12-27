@@ -20,7 +20,7 @@ apps=("$RUNNER_TEMP"/unpacked/Payload/*.app)
 app="${apps[0]}"
 [[ $(plutil -extract CFBundleIdentifier raw "$app/Info.plist") == com.soldiersvszombies.afterlight ]]
 executable=$(plutil -extract CFBundleExecutable raw "$app/Info.plist")
-lipo -verify_arch arm64 "$app/$executable"
+lipo "$app/$executable" -verify_arch arm64
 packs=("$app"/*.pck)
 [[ "${#packs[@]}" == 1 ]]
 cp tests/verify.gd "$RUNNER_TEMP/inspect/"

@@ -1,4 +1,5 @@
 extends CharacterBody3D
+const Performer=preload("res://game/performer.gd")
 const ARCHETYPES=["RANGER","SCOUT","MARKSMAN","BREACHER","RAVAGER","STALKER","SIREN","BULWARK"]
 const WEAPONS=["AR-42","KITE SMG","M7 PRECISION","CINDER 12","PX-9"]
 const SKILLS=["MED FOAM","OVERDRIVE","FOCUS","ARMOR","POUNCE","FRENZY","SHRIEK","CARAPACE"]
@@ -94,11 +95,6 @@ func setup(game,number:int,side:int,cls:int,player:int):
 	if human>=0:copy_layer=2<<human
 	reset_spawn()
 
-func model(name_id:String,parent:Node3D):
-	var mesh=match_node.map.instance(name_id,Vector3.ZERO,0.,true)
-	mesh.reparent(parent,false)
-	return mesh
-
 func reset_spawn():
 	role=next_role
 	zombie=role>=4
@@ -139,34 +135,12 @@ func reset_spawn():
 	if rig:
 		rig.visible=false
 		rig.queue_free()
-	rig=model("hollow" if zombie else "vanguard",self)
+	rig=Performer.new()
+	add_child(rig)
+	rig.configure(role,copy_layer)
 	rig.rotation.y=PI
-	match_node.map.equip(rig,role)
-	if role in [3,7]:rig.scale=Vector3(1.13,1.043,1.13)
-	if role in [1,5]:rig.scale=Vector3(.917,.978,.917)
-	neck=rig.find_child("Head",true,false)
-	spine=rig.find_child("Spine",true,false)
-	arm=rig.find_child("ArmR",true,false)
-	for mesh in rig.find_children("*","MeshInstance3D",true,false):
-		mesh.layers=copy_layer
-		for i in mesh.mesh.get_surface_count():
-			var base=mesh.mesh.surface_get_material(i)
-			if base.resource_name in ["canvas","skin","khaki","ember","gold"]:
-				var coat=base.duplicate()
-				var tint=Color(["aa835a","447779","777a82","ad592f","827d69","5e8376","a1979c","928559"][role])
-				if coat.emission_enabled:
-					coat.emission=Color("76eaff" if team==0 else "ff5020")
-					coat.emission_energy_multiplier=3.0
-				else:coat.albedo_color=tint.darkened(.24 if base.resource_name=="canvas" else .05)
-				mesh.set_surface_override_material(i,coat)
-	cycle=rig.find_child("AnimationPlayer",true,false)
-	if cycle and cycle.get_animation_list().size()>0:
-		gait=cycle.get_animation_list()[0]
-		cycle.get_animation(gait).loop_mode=Animation.LOOP_LINEAR
-		cycle.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-		cycle.play(gait)
-		cycle.seek(idx*.087,true)
-		cycle.speed_scale=0
+	cycle=rig.player
+	gait="B/Zombie_Walk_Fwd" if zombie else "A/Walk"
 	if camera:mount()
 
 func gun():
@@ -176,19 +150,22 @@ func mount():
 	if kit:
 		kit.visible=false
 		kit.queue_free()
-	kit=model("talons" if zombie else "kit"+str(gun()),camera)
+	kit=Performer.new()
+	camera.add_child(kit)
+	kit.configure(role,32<<human,true)
+	kit.equip(weapon)
 	kit.rotation.y=PI
-	for mesh in kit.find_children("*","MeshInstance3D",true,false):
-		mesh.layers=32<<human
-		mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	camera.cull_mask=(31 ^ copy_layer) | (32<<human)
 	camera.near=.038
 	muzzle=OmniLight3D.new()
 	kit.add_child(muzzle)
-	muzzle.position=Vector3(0,.1,.76)
+	muzzle.position=Vector3(-.15,1.52,.88)
 	muzzle.omni_range=3.5
 	muzzle.light_color=Color("ffb050")
 	muzzle.light_energy=0
+
+func head_point():
+	return rig.face_point()
 
 func eyes():
 	return position+Vector3.UP*(1.63-sneak*.54)
@@ -312,7 +289,7 @@ func step(dt):
 		switch_time-=dt
 		if switch_time<=0:
 			weapon=1-weapon
-			if camera:mount()
+			if camera:kit.equip(weapon)
 	if reloading>0:
 		reloading-=dt
 		if reloading<=0:
@@ -371,22 +348,9 @@ func step(dt):
 
 func animate(dt):
 	var down=life!=0
-	if cycle:
-		cycle.speed_scale=0 if down else moving*1.51
-		if not down and moving<.05:cycle.seek(.2 if idx%2 else .6,true)
-	# Overlay one-shot actions after sampling the authored body cycle.
-	var fallen=1.0-clampf((bleed-4.68)/.72,0.,1.) if life==1 else (1. if life==2 else 0.)
-	var lean=sin(fallen*PI*.5)
-	rig.rotation.x=lerpf(rig.rotation.x,lean*1.49+(0.47 if interacting else 0.)-slide*.47,1-exp(-dt*12))
-	rig.rotation.z=lean*.23
-	rig.position.y=lean*.21-sneak*.41*(1.-lean)+.008*sin(clock*2.7)
-	rig.position.z=lean*.58
-	if cycle and not down:
-		cycle.advance(dt)
-		spine.rotation.x+=(-pitch*.44 if not zombie else 0.)+.065*recoil+.108*hurt
-		if zombie:arm.rotation.x+=recoil*1.15
-		if interacting or reloading>0:arm.rotation.x+=.45+.32*sin(clock*8)
+	rig.follow(self,dt)
 	if not camera:return
+	kit.follow(self,dt)
 	camera.cull_mask=(31 if down else (31^copy_layer)) | (32<<human)
 	kit.visible=not down and not (gun()==2 and ads>.83)
 	if down:
@@ -402,11 +366,13 @@ func animate(dt):
 	camera.fov=lerpf(78,48 if gun()!=2 else 33,ads)+recoil*2.2+(7. if sprint else 0.)
 	var lower=sin(PI*clampf(reloading/(1.42 if weapon==0 else 1.06),0,1))+sin(PI*clampf(switch_time/.31,0,1))
 	var bob=Vector3(.021*sin(stride),-.017*cos(stride*2),.014*cos(stride))*moving
-	var resting=Vector3(.192,-.233,-.426) if not zombie else Vector3(0,-.198,-.352)
-	var attack=Vector3(-.14,.087,-.274)*sin(recoil*PI) if zombie else Vector3(0,.011,.041)*recoil
-	var pose=resting.lerp(Vector3(0,-.151 if gun()!=4 else -.083,-.42),ads)+attack+bob*(1.-ads*.69)
-	pose.y+=sin(clock*2.3)*.005-lower*.14-(.085 if sprint else 0.)-(.15 if interacting else 0.)
+	var hand=kit.to_local(kit.bone_point(kit.palm))
+	var resting=Vector3(.219+hand.x,-.214-hand.y,hand.z-.429)
+	if zombie:resting=Vector3(0,-1.333,.15)
+	var attack=Vector3(-.021,.04,-.084)*sin(recoil*PI) if zombie else Vector3(0,.004,.033)*recoil
+	var aim_origin=Vector3(hand.x+.017*kit.rig_height,-hand.y-(.143 if weapon else .155)*kit.rig_height-.006,hand.z-.393)
+	var pose=resting.lerp(aim_origin,ads)+attack+bob*(1.-ads*.69)
+	pose.y+=sin(clock*2.3)*.005*(1.-ads*.85)-lower*.092-(.077 if sprint else 0.)-(.09 if interacting else 0.)
+	kit.rotation=Vector3(0,PI+lower*.12+(.19 if sprint else 0.),0)
 	kit.position=pose
-	kit.rotation=Vector3(-.078*recoil-(.32 if sprint else 0.)-.33*lower,PI+lower*.63+(.42 if sprint else 0.),lower*.74+.062*slide+sin(stride)*.042*moving)
-	if interacting:kit.rotation.z+=.51*sin(clock*6.)
-	muzzle.light_energy=2.3 if recoil>.74 and not zombie else 0
+	muzzle.light_energy=1.2 if recoil>.74 and not zombie else 0

@@ -1,0 +1,290 @@
+[
+  {
+    "path": "addons/universal_animation_library/AnimationLibrary_Godot_Standard.glb",
+    "bytes": 6671104,
+    "sha256": "1b7bf67866360665426bb99e4c71bd619f19b408453c24e30f0c3071601eee5c",
+    "clips": 46,
+    "bones": 53,
+    "meshes": 1,
+    "referencedFiles": 0
+  },
+  {
+    "path": "addons/universal_animation_library_2/UAL2_Standard.glb",
+    "bytes": 8061600,
+    "sha256": "0815dd05531cae9bc313fc9c0ba81330bc72f8e19ec45f73738e74ddc5796a43",
+    "clips": 43,
+    "bones": 65,
+    "meshes": 1,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/people/breacher.glb",
+    "bytes": 20011800,
+    "sha256": "8802b759e81d6de831a5d26603ca46a4b38914ec5ace2dd9587e8f2ea13adbeb",
+    "clips": 0,
+    "bones": 55,
+    "meshes": 10,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/people/bulwark.glb",
+    "bytes": 11850636,
+    "sha256": "e809d03b0fb7066196cfb5e4cabfe48d2e46a3c8d70a45c6eedd23e20b7043b7",
+    "clips": 0,
+    "bones": 55,
+    "meshes": 9,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/people/marksman.glb",
+    "bytes": 20014916,
+    "sha256": "bb153b6b54d3aa2b19e3d6b7a201c095d5cf9b3b209cf38ae3435ff3af620785",
+    "clips": 0,
+    "bones": 55,
+    "meshes": 10,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/people/ranger.glb",
+    "bytes": 20329032,
+    "sha256": "1d2e482f96f944a1909b75c91f4b905b337056e3d1810d131779030dd9c93223",
+    "clips": 0,
+    "bones": 55,
+    "meshes": 10,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/people/ravager.glb",
+    "bytes": 11349556,
+    "sha256": "c3986b456b4cd23e5ba406fb0eda8eca3172cc8fac64defe9dc92c5d4074339f",
+    "clips": 0,
+    "bones": 55,
+    "meshes": 9,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/people/scout.glb",
+    "bytes": 19292708,
+    "sha256": "234dbf8c553e3e13e8e151095c3d7c5fff1450a46316d379d4406376adec291c",
+    "clips": 0,
+    "bones": 55,
+    "meshes": 10,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/people/siren.glb",
+    "bytes": 14221128,
+    "sha256": "75010568929f9682440fa3c85fea1476bb88d3fed84c7bbae6a881209e64b842",
+    "clips": 0,
+    "bones": 55,
+    "meshes": 10,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/people/stalker.glb",
+    "bytes": 13334188,
+    "sha256": "c93539a5d1eb3e6ed031f4c0d87fc474fb50da7b9a495760bf648ced6af2a903",
+    "clips": 0,
+    "bones": 55,
+    "meshes": 10,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/stock/barrier.glb",
+    "bytes": 3750632,
+    "sha256": "1c153a8eab14af4066e2fd18fd018592486a4e99beaa7aeabb6ffcf84084e2eb",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 1,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/stock/bay.glb",
+    "bytes": 6387440,
+    "sha256": "f1bf3928e765830e0547ed44e261d35a9546c9047ed821b8f7e61b3e6f625291",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 2,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/stock/blaster-repeater.glb",
+    "bytes": 66288,
+    "sha256": "e76220e5ad3877d879e70fe21bd5bc76a5988b8682aa5f7976739e71caf70e05",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 2,
+    "referencedFiles": 1
+  },
+  {
+    "path": "art/stock/blaster.glb",
+    "bytes": 59552,
+    "sha256": "9c2110d94c1bd7e01bfe6827a3d87e14962a1f721d8b300c67bdd36f492140a1",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 1,
+    "referencedFiles": 1
+  },
+  {
+    "path": "art/stock/chest.glb",
+    "bytes": 3043200,
+    "sha256": "dc2860911cac5781a91585835c26e66a8f9399145959895152e420b5bf74d5b9",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 3,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/stock/compressor.glb",
+    "bytes": 6210396,
+    "sha256": "85fa59cfe8b9e10651cde61fe2d01e99e27c7f6325df694a19bcb93e38a6cd3c",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 1,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/stock/fieldcase.glb",
+    "bytes": 2498524,
+    "sha256": "dda6dc64ac61603f490e67b5eabdb9fc3e676f5fdca0732436bcf56e6ec28c7e",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 5,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/stock/gate.glb",
+    "bytes": 7107156,
+    "sha256": "d9a32aab304b0d15813200e5c19b8c20b1598d53d3533bbb41b48e32025be393",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 2,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/stock/grass.glb",
+    "bytes": 9032,
+    "sha256": "8e11283ca11894860a4dcb8f523165eda5de39f68fda43d892efc3a3d3eb567e",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 1,
+    "referencedFiles": 1
+  },
+  {
+    "path": "art/stock/lintel.glb",
+    "bytes": 2181528,
+    "sha256": "fd37c2bd243be6856bbe9ee8d62e81ccc1bba8cc03c4a57f378a48e8e3f34917",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 1,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/stock/platform.glb",
+    "bytes": 17064,
+    "sha256": "6eac72ffbda64b4414833eb49d3b160fddf169c2caccca237a07e15a20731764",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 1,
+    "referencedFiles": 1
+  },
+  {
+    "path": "art/stock/shutter.glb",
+    "bytes": 2342040,
+    "sha256": "32596934a1cd8c3da87a3d1f39ef2580c8137417fe8dd8ca0917d23f82261c4c",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 2,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/stock/solid.glb",
+    "bytes": 2923136,
+    "sha256": "354504942e1dd7db51a2625ab0383489a7c338fed86a96cc96c33828df3ed2bf",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 1,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/stock/stow.glb",
+    "bytes": 1568036,
+    "sha256": "c7c617d9b2b0b7b2c6fa0244626960fd16143bd5b57db5518f3fd6a893dc9708",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 3,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/stock/tall.glb",
+    "bytes": 8589400,
+    "sha256": "63f6b9e82e4378d6c7d95b3ddee2172589e0edfc0c59489d908364a49c379028",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 2,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/stock/tank.glb",
+    "bytes": 2226072,
+    "sha256": "012cab71ea02c973c1c51dc6be8fdbcd16abd77cbda3cd256e12c376da2cc8d6",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 1,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/stock/wall-high.glb",
+    "bytes": 20492,
+    "sha256": "946a0f875bd515323afd883553729a29ac764b405e382bf9a30d6527dac74589",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 1,
+    "referencedFiles": 1
+  },
+  {
+    "path": "art/stock/wall-low.glb",
+    "bytes": 17456,
+    "sha256": "c42c89dead3835fde97d1ede232bf1a69d297cd41e1d6bfe7e25c87b233a2ec0",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 1,
+    "referencedFiles": 1
+  },
+  {
+    "path": "art/stock/wire.glb",
+    "bytes": 4673776,
+    "sha256": "744095497863a86bc65bd1affd8ea25ab6c748a1e7b21143644b4602eaf71085",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 1,
+    "referencedFiles": 0
+  },
+  {
+    "path": "art/stock/race/decoration-forest.glb",
+    "bytes": 189784,
+    "sha256": "664a53f0f709fef9096af3bbfb1aa76536527a616b05170c0cf4e27e33358a00",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 1,
+    "referencedFiles": 1
+  },
+  {
+    "path": "art/stock/race/decoration-tents.glb",
+    "bytes": 168004,
+    "sha256": "19dbf2a778ad75f95c7d61f12866ef7174ab69cad169d3749c5400f5e14db8a3",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 1,
+    "referencedFiles": 1
+  },
+  {
+    "path": "art/stock/race/vehicle-truck-green.glb",
+    "bytes": 104228,
+    "sha256": "df362d027a09b19395be0e96abd7cc2dc54608dfb920b592e64357b589f9fcd6",
+    "clips": 0,
+    "bones": 0,
+    "meshes": 6,
+    "referencedFiles": 1
+  }
+]

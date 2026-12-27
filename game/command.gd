@@ -14,7 +14,7 @@ var stage
 var lobby_camera
 var hero
 var guest
-var portrait
+const Performer=preload("res://game/performer.gd")
 var views=[]
 var units=[]
 var players=[]
@@ -133,7 +133,7 @@ func home():
 	map.light(Vector3(2,.4,5.25),Color("ff5014"),5.8,4.1)
 	map.instance("freight",Vector3(-3.94,0,3.8),.22)
 	map.instance("cache",Vector3(5,0,5),.72)
-	map.instance("gateway",Vector3(1,0,1.5))
+	map.piece("tank",Vector3(.03,0,3.22),0.,Vector3.ONE*4.11)
 	show_operator()
 	apply_settings()
 	menu_camera()
@@ -144,36 +144,24 @@ func show_operator():
 			p.hide()
 			p.queue_free()
 	var infected=choice[selected_player]>=4
-	hero=map.instance("hollow" if infected else "vanguard",Vector3(2.49,0,7.36),-.52,true)
-	guest=map.instance("vanguard" if infected else "hollow",Vector3(1.67,0,5.53),.86,true)
-	map.equip(hero,choice[selected_player])
-	map.equip(guest,0)
-	var order=choice[selected_player]%4
-	hero.scale=Vector3.ONE*[1.,.959,1.011,1.056][order]
-	for mesh in hero.find_children("*","MeshInstance3D",true,false):
-		for j in mesh.mesh.get_surface_count():
-			var base=mesh.mesh.surface_get_material(j)
-			if base.resource_name in ["canvas","skin","khaki"]:
-				var tint=base.duplicate()
-				tint.albedo_color=Color(["a69167","49747b","687080","ad6139"][order]).darkened(.23 if base.resource_name=="canvas" else .05)
-				mesh.set_surface_override_material(j,tint)
-	for p in [hero,guest]:
-		var anim=p.find_child("AnimationPlayer",true,false)
-		if anim:
-			var id=anim.get_animation_list()[0]
-			anim.play(id)
-			anim.seek(.2,true)
-			anim.pause()
-	portrait=hero.find_child("Spine",true,false)
+	hero=Performer.new()
+	guest=Performer.new()
+	map.add_child(hero)
+	map.add_child(guest)
+	hero.configure(choice[selected_player])
+	guest.configure(0 if infected else 4)
+	hero.position=Vector3(2.47,0,7.63)
+	guest.position=Vector3(1.55,0,5.36)
+	hero.rotation.y=-.72
+	guest.rotation.y=.76
 
 func menu_camera():
-	lobby_camera.position=Vector3(1.53+sin(clock*.18)*.235,1.499,9.845+cos(clock*.24)*.081)
-	lobby_camera.look_at(Vector3(1.638,1.218,7.22))
-	portrait.rotation.z=.013*sin(clock*.83)
-	portrait.rotation.x=.033+.019*sin(clock*1.86)
-	hero.rotation.y=-.87+sin(clock*.4)*.078
-	guest.rotation.y=.72+.12*cos(clock*.5)
-	guest.position.y=.018*cos(clock*2.7)
+	lobby_camera.position=Vector3(1.53+sin(clock*.18)*.17,1.47,9.81+cos(clock*.24)*.08)
+	lobby_camera.look_at(Vector3(1.65,1.21 if hero.role<4 else .795,7.22))
+	hero.sample(get_process_delta_time(),.63)
+	guest.sample(get_process_delta_time(),.62)
+	hero.rotation.y=-.74+sin(clock*.4)*.061
+	guest.rotation.y=.72+.11*cos(clock*.5)
 
 func rows():
 	if settings:return [["LOOK SPEED","%3d%%"%roundi(sensitivity*100)],["AIM ASSIST","ON" if assist else "OFF"],["SHADOWS","HIGH" if quality else "OFF"],["MUSIC",str(music)],["EFFECTS",str(fx)],["RETURN",""]]
@@ -258,7 +246,7 @@ func resume():
 	state="intro" if intro>0 else "live"
 	row=0
 	controls_io.bind_pads()
-	if not controls_io.touch_mode:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	if not no_save and not controls_io.touch_mode:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
 func _input(e):
 	if e is InputEventScreenTouch:controls_io.touch_mode=true
@@ -355,7 +343,7 @@ func deploy():
 		p.animate(.016)
 	resize_views()
 	apply_settings()
-	if not controls_io.touch_mode:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	if not no_save and not controls_io.touch_mode:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and state in ["intro","live"] and players.size()>0 and not no_save:
@@ -370,9 +358,9 @@ func assist_aim(p):
 	var fwd=-Basis.from_euler(Vector3(p.pitch,p.rotation.y,0)).z
 	for enemy in units:
 		if enemy.team==p.team or enemy.life:continue
-		var d=(enemy.eyes()-Vector3.UP*.27-p.eyes()).normalized()
+		var d=(enemy.head_point()-Vector3.UP*.27-p.eyes()).normalized()
 		var alignment=d.dot(fwd)
-		if alignment>best and map.clear_line(p.eyes(),enemy.eyes()):
+		if alignment>best and map.clear_line(p.eyes(),enemy.head_point()):
 			best=alignment
 			dir=d
 	if dir!=Vector3.ZERO:
@@ -385,7 +373,7 @@ func shoot(p):
 	if p.human<0:
 		if not p.target:return
 		var offset=Vector3(randf_range(-.29,.29),randf_range(-.9,.05),randf_range(-.25,.25))
-		dir=(p.target.eyes()+offset-origin).normalized()
+		dir=(p.target.head_point()+offset-origin).normalized()
 	var limit=(2.91 if p.zombie else (16. if p.gun()==3 else 82.))
 	var query=PhysicsRayQueryParameters3D.create(origin,origin+dir*limit,1)
 	var wall=map.get_world_3d().direct_space_state.intersect_ray(query)
@@ -394,14 +382,16 @@ func shoot(p):
 	var critical=false
 	for u in units:
 		if u.life!=0 or u.team==p.team:continue
-		var d=u.eyes()-origin
-		var t=d.dot(dir)
+		var face=u.head_point()
+		var t=(face-origin).dot(dir)
+		var head=t>0 and t<=limit and (origin+dir*t).distance_to(face)<.181
+		var radius=.32+(.5 if p.zombie else (.32 if p.gun()==3 else 0.))
+		var chest=face.lerp(u.position+Vector3.UP*.18,.48)
+		if not head:t=(chest-origin).dot(dir)
 		if t<0 or t>limit:continue
 		var point=origin+dir*t
-		var head=(point-u.eyes()).length()<.208
-		var chest=u.eyes()-Vector3.UP*clampf(u.eyes().y-point.y,.17,1.38-u.sneak*.52)
-		var radius=.338+(.5 if p.zombie else (.32 if p.gun()==3 else 0.))
-		if head or point.distance_to(chest)<radius:
+		var nearest=Geometry3D.get_closest_point_to_segment(point,face-Vector3.UP*.21,u.position+Vector3.UP*.18)
+		if head or point.distance_to(nearest)<radius:
 			victim=u
 			limit=t
 			critical=head and not p.zombie
@@ -414,10 +404,9 @@ func shoot(p):
 		var start=origin+dir*.68-Vector3.UP*.24+p.basis.x*.16
 		var end=origin+dir*limit
 		if start.distance_to(end)>.05:
-			var line=map.slab(start.lerp(end,.5),Vector3(.012,.012,start.distance_to(end)),Color("ffc373"))
+			var line=map.strip(start.lerp(end,.5),Vector3(.012,.012,start.distance_to(end)),Color("ffc373"))
 			line.look_at(end)
-			line.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-			line.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			map.paints[Color("ffc373")].shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 			effects.append([line,.055])
 	if p.human<0:
 		var distance=p.position.distance_to(players[0].position)

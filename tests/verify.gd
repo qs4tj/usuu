@@ -17,8 +17,24 @@ func run():
 	g.records=0
 	g.choice=[0,4,1,6]
 	check(g.state=="menu" and g.hero!=null,"lobby")
-	for id in ["vanguard","hollow","freight","gateway","cache","uplink","hangar","spruce","reactor","ruin","lodge","kit0","kit1","kit2","kit3","kit4","talons"]:
-		check(ResourceLoader.exists("res://art/"+id+".glb"),id)
+	# Complete the lobby frame before swapping skins and the active world.
+	RenderingServer.force_draw(false)
+	await process_frame
+	await process_frame
+	g.choice[0]=4
+	g.show_operator()
+	await process_frame
+	await process_frame
+	check(g.hero.role==4 and g.hero.gun==null,"infected selection")
+	g.choice[0]=0
+	for person in g.Performer.ROSTER:
+		check(ResourceLoader.exists("res://art/people/"+person+".glb"),person)
+	for id in ["bay","solid","gate","lintel","tall","wire","blaster","blaster-repeater","tank","fieldcase","compressor","chest","platform","race/decoration-forest","race/decoration-tents","race/vehicle-truck-green"]:
+		check(ResourceLoader.exists("res://art/stock/"+id+".glb"),id)
+	for old in ["hollow","vanguard","kit0","kit1","kit2","kit3","kit4","talons","freight","gateway","cache","uplink","spruce","ruin","lodge","hangar","reactor"]:
+		check(not ResourceLoader.exists("res://art/"+old+".glb"),"retired asset "+old)
+	for clip in ["B/Zombie_Idle","B/Zombie_Walk_Fwd","B/Zombie_Scratch","B/Slide","A/Pistol_Aim_Neutral","A/Fixing_Kneeling","A/Death01","A/Sprint","A/Pistol_Reload","A/Pistol_Shoot"]:
+		check(g.hero.player.has_animation(clip),clip)
 	for arena in 3:
 		for mode in 3:
 			g.arena=arena
@@ -30,6 +46,9 @@ func run():
 			check(g.players.size()==g.local_count and g.units.size()==2*g.team_size,"party")
 			for u in g.units:
 				check(u.gait!="" and u.cycle.get_animation(u.gait).get_track_count()>=8,"rig "+str(u.idx))
+				check(u.rig.skeleton.get_bone_count()==55 and u.rig.skeleton.find_bone("RightHand")>=0,"retargeted MPFB skeleton")
+				check(u.zombie==(u.rig.gun==null),"faction equipment")
+				check(u.rig.body.scene_file_path=="res://art/people/"+u.ARCHETYPES[u.role].to_lower()+".glb","correct roster")
 				var path=g.map.route(u.position,Vector3(0,0,3))
 				check(path.size()>0,"route from "+str(u.idx))
 				for r in g.map.blockers:check(not r.grow(.35).has_point(Vector2(u.position.x,u.position.z)),"open spawn "+str([u.idx,arena]))
@@ -37,6 +56,13 @@ func run():
 				check(g.map.route(Vector3(-32,0,z),Vector3(32,0,z)).size()>0,"lane")
 			for p in g.players:
 				check(p.kit!=null and p.camera.current and p.camera.cull_mask&p.copy_layer==0,"camera visibility")
+				var visible_skin=false
+				for item in p.kit.body.find_children("*","MeshInstance3D",true,false):
+					if not item.visible or (p.kit.gun and p.kit.gun.is_ancestor_of(item)):continue
+					var key=p.kit.ROSTER[p.role]+"/"+str(item.name)
+					check(p.kit.arm_cache.get(key)==item.mesh,"only masked sleeves and arms visible")
+					visible_skin=visible_skin or ("body" in String(item.name) and item.mesh.get_surface_count()>0)
+				check(visible_skin,"MPFB hands visible")
 			g.intro=.01
 			await physics_frame
 			await physics_frame

@@ -1,4 +1,4 @@
-extends Node3D
+extends "res://game/kit.gd"
 const GRID=Vector2i(74,54)
 const LOCATIONS=["FROSTLINE","MERIDIAN","OUTPOST 07"]
 const NOISE=preload("res://art/patina.png")
@@ -63,12 +63,6 @@ func sky_setup():
 	solar.shadow_normal_bias=1.33
 	solar.look_at(Vector3(-.65,-.5,.57))
 
-func equip(model,role):
-	for prefix in ["Loadout","Weapon"]:
-		for k in 4:
-			var piece=model.find_child(prefix+str(k),true,false)
-			if piece:piece.visible=(k==role%4)
-
 func weather(m:StandardMaterial3D,density:float):
 	if applied.has(m):return
 	if m.emission_enabled:
@@ -83,19 +77,6 @@ func weather(m:StandardMaterial3D,density:float):
 	m.normal_scale=.31 if density>1 else .48
 	m.albedo_color=m.albedo_color.lightened(.017)
 
-func instance(name_id:String,pos:Vector3,yaw=0.0,finish=true):
-	if not scene_cache.has(name_id):scene_cache[name_id]=load("res://art/"+name_id+".glb")
-	var ob=scene_cache[name_id].instantiate()
-	add_child(ob)
-	ob.position=pos
-	ob.rotation.y=yaw
-	if finish:
-		for mesh in ob.find_children("*","MeshInstance3D",true,false):
-			for idx in mesh.mesh.get_surface_count():
-				var m=mesh.mesh.surface_get_material(idx)
-				if m is StandardMaterial3D:weather(m,.34 if name_id in ["lodge","ruin","hangar","spruce"] else (2.9 if name_id in ["vanguard","hollow","talons"] or name_id.begins_with("kit") else .64))
-	return ob
-
 func obstacle(pos:Vector3,size:Vector3,block_nav=true):
 	var solid=StaticBody3D.new()
 	add_child(solid)
@@ -107,22 +88,9 @@ func obstacle(pos:Vector3,size:Vector3,block_nav=true):
 	if block_nav:blockers.append(Rect2(Vector2(pos.x-size.x*.5,pos.z-size.z*.5),Vector2(size.x,size.z)))
 	return solid
 
-func slab(pos:Vector3,size:Vector3,tint:Color,solid=false,tex=false):
-	var v=MeshInstance3D.new()
-	v.mesh=BoxMesh.new()
-	v.mesh.size=size
-	var m=StandardMaterial3D.new()
-	m.albedo_color=tint
-	if tex:weather(m,.25)
-	v.material_override=m
-	add_child(v)
-	v.position=pos
-	if solid:obstacle(pos,size)
-	return v
-
 func prop(key:String,x:float,z:float,across=false):
-	var extent={"lodge":Vector3(8.27,5,6.32),"ruin":Vector3(8.32,7,6.34),"hangar":Vector3(8.32,4.3,6.34),
-	"freight":Vector3(6.14,2.8,2.61),"cache":Vector3(2.56,1.42,1.53),"spruce":Vector3(.58,7,.58)}[key]
+	var extent={"lodge":Vector3(8.27,3.55,6.32),"ruin":Vector3(8.32,7,6.34),"hangar":Vector3(8.32,4.3,6.34),
+	"freight":Vector3(6.14,2.8,2.61),"cache":Vector3(2.56,1.42,1.53),"spruce":Vector3(4.45,7,4.45)}[key]
 	if across:extent=Vector3(extent.z,extent.y,extent.x)
 	var pos=Vector3(x,0,z)
 	instance(key,pos,PI*.5 if across else 0.)
@@ -144,64 +112,22 @@ func stencil(message:String,pos:Vector3,yaw:float,dimensions:float,tint:Color):
 	label.rotation.y=yaw
 	return label
 
-func utility_line(x:float,z:float,sy:float):
-	for side in [-1,1]:
-		var tower=Vector3(x,0,z+side*sy)
-		slab(tower+Vector3.UP*3.79,Vector3(.171,7.58,.2),Color("2a3337"))
-		slab(tower+Vector3.UP*7.31,Vector3(1.94,.163,.17),Color("414a52"))
-		slab(tower+Vector3.UP*6.14,Vector3(.12,.13,1.94),Color("414a52"))
-		var lum=slab(tower+Vector3(0,6.021,-side*.91),Vector3(.29,.13,.69),Color("e59969"))
-		lum.material_override.emission_enabled=true
-		lum.material_override.emission=Color("ffb75a")
-	for wire in [-1,1]:
-		var prev=Vector3(x+wire*.71,7.35,z-sy)
-		var cord=ImmediateMesh.new()
-		cord.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-		for j in range(1,13):
-			var t=j/12.
-			var end=Vector3(prev.x,7.35-(.96+.19*wire)*sin(PI*t),z+sy*(t*2-1))
-			var up=Vector3.UP*.044
-			for v in [prev,end,end+up,prev,end+up,prev+up]:cord.surface_add_vertex(v)
-			prev=end
-		cord.surface_end()
-		var cable=MeshInstance3D.new()
-		cable.mesh=cord
-		cable.material_override=StandardMaterial3D.new()
-		cable.material_override.cull_mode=BaseMaterial3D.CULL_DISABLED
-		cable.material_override.albedo_color=Color("110f14")
-		cable.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(cable)
-
 func dress(plan):
 	for k in plan.size():
 		var pair=plan[k]
 		var side=signf(pair[1])
-		var pos=Vector3(pair[0],2.42,pair[1]-side*3.365)
-		var heading=0 if side<0 else PI
-		if k%3==0 or k==5:
-			slab(pos,Vector3(2.61,1.73,.11),Color("25353c" if arena!=1 else "522927"),false,true)
-			stencil(["MED","EVAC","ZONE"][arena]+"  0"+str(k+1),pos-Vector3(0,0,.068*side),heading,.541,Color("f6c67b"))
-			slab(pos+Vector3.UP*.631,Vector3(2.67,.11,.235),Color("ce6723"))
-		else:
-			var line=Vector3(pair[0],.66,pair[1]-side*3.225)
-			stencil(["QUARANTINE","NO ACCESS","SHELTER  07"][arena],line,heading,.496,Color("f4d0a6"))
-		if k%2==0:utility_line(pair[0],0,5.08)
-	for i in [-1,1]:
-		var x=i*31
-		var forward=PI*.5*i
-		stencil("NORTH   //   A",Vector3(x,.027,-17),forward,1.32,Color("ffe0ac")).rotation.x=-PI*.5
-		stencil("SOUTH   //   B",Vector3(x,.027,17),forward,1.32,Color("ffe0ac")).rotation.x=-PI*.5
+		var pos=Vector3(pair[0],.76,pair[1]-side*3.34)
+		stencil(["MED","EVAC","ZONE"][arena]+"  0"+str(k+1),pos,0 if side<0 else PI,.52,Color("ffbd72"))
+		if k%2==0:light(Vector3(pos.x,3.3,pos.z-side*1.7),Color("ffa351"),2.8 if night else .28,6.)
+	for side in [-1,1]:
+		for j in range(-6,7):
+			piece("wire",Vector3(j*5.8,0,27.1*side),0.,Vector3(3.05,1.25,1))
+		for j in range(-4,5):
+			piece("wire",Vector3(37.1*side,0,j*6),PI*.5,Vector3(3.18,1.25,1))
 		if arena==2:
-			instance("uplink",Vector3(i*29,0,24*i),i*1.7)
-			obstacle(Vector3(i*29,3,24*i),Vector3(3.21,6,3.21))
-		elif arena==1:
-			for j in 3:
-				var distant=instance("ruin",Vector3(i*(31+j*4),0,-36*i),j*.11)
-				distant.scale.y=3.41+j*1.26
-		else:
-			for j in range(6):
-				var pine=instance("spruce",Vector3(i*(12+j*4),0,29*i))
-				pine.scale=Vector3.ONE*(1.15+j*.12)
+			piece("tank",Vector3(side*29,0,24*side),0.,Vector3.ONE*9.3)
+			obstacle(Vector3(side*29,2.5,24*side),Vector3(3.21,5.,3.21))
+		piece("race/decoration-tents",Vector3(18*side,-.12,34*side),PI*.5,Vector3.ONE*1.38)
 
 func setup(index:int,dark:bool,lobby=false):
 	arena=index
@@ -209,31 +135,28 @@ func setup(index:int,dark:bool,lobby=false):
 	night=dark
 	sky_setup()
 	var floor_tint=["c3d1db","686261","777265"][index]
-	slab(Vector3(0,-.17,0),Vector3(154,.34,124),Color(floor_tint),false,true)
+	strip(Vector3(0,-.17,0),Vector3(154,.34,124),Color(floor_tint))
+	weather(paints[Color(floor_tint)],10.0)
 	obstacle(Vector3(0,-.21,0),Vector3(88,.42,64),false)
 	for i in [-1,1]:
-		slab(Vector3(0,1.53,27.3*i),Vector3(75,3.06,1),Color("424953"),true,true)
-		slab(Vector3(i*37.3,1.53,0),Vector3(1,3.06,54),Color("424953"),true,true)
+		obstacle(Vector3(0,1.53,27.3*i),Vector3(75,3.06,1))
+		obstacle(Vector3(i*37.3,1.53,0),Vector3(1,3.06,54))
 		for j in range(-4,5):
-			var x=j*8.15
+			var x=j*10.
 			if index==0:
-				for k in range(3):
-					var tree=instance("spruce",Vector3(x+2.6*(k-1),0,(30+k*1.14)*i),float(j+k))
-					tree.scale=Vector3.ONE*(1.15+.35*sin(float(j*4+k)))
+				piece("race/decoration-forest",Vector3(x,-.2,32.5*i),0,Vector3(1.,1.83,1.))
 			else:
-				var distant=instance(BUILDINGS[index],Vector3(x,0,(33+(j%3)*1.2)*i))
-				distant.scale.y=1.1+(j*j+4)%5*.38
-		for j in range(-3,4):
-			var distant=instance("spruce" if index==0 else BUILDINGS[index],Vector3(i*42,0,j*8),PI*.5)
-			distant.scale.y=1.65+.54*cos(float(j))
-		instance("uplink",Vector3(-19*i,0,31*i))
+				var far=piece("tall" if index==1 else "gate",Vector3(x,0,32*i),0 if i<0 else PI)
+				far.scale=Vector3(3.34 if index==1 else 1.69,2.6+(j*j+index)%4*.8,1.)
+			if abs(j)<=3:
+				piece("race/decoration-forest" if index!=1 else "race/decoration-tents",Vector3(42.7*i,-.2,x),PI*.5,Vector3(1.,1.72,1.))
 		for z in [-17.2,0.,17.2]:
 			for offset in [-2.26,2.26]:
 				for j in range(-4,5):
-					slab(Vector3(j*8,.009,z+offset),Vector3(5.55,.013,.095),Color("ae7330" if index!=0 else "8a9599"))
+					strip(Vector3(j*8,.009,z+offset),Vector3(5.55,.013,.095),Color("ae7330" if index!=0 else "8a9599"))
 			var spawn=Vector3(i*33,0,z)
 			if z==0.0:
-				instance("gateway",spawn,i*-PI*.5)
+				for side in [-1,1]:piece("tank",spawn+Vector3(0,0,2.85*side),0,Vector3(2.72,5.,2.72))
 				light(spawn+Vector3(0,3,0),Color("ffaa51"),2.4 if night else .32,7)
 				for s in [-1,1]:obstacle(spawn+Vector3(0,2.7,s*2.85),Vector3(1.6,5.4,.85))
 			else:
@@ -267,11 +190,11 @@ func setup(index:int,dark:bool,lobby=false):
 	sky_light=light(Vector3(0,4,0),Color("66dbff"),8,9)
 	for i in range(32):
 		var a=i*TAU/32
-		slab(Vector3(sin(a)*4,.016,cos(a)*4),Vector3(.56,.024,.185),Color("f7a43a")).rotation.y=a
+		strip(Vector3(sin(a)*4,.016,cos(a)*4),Vector3(.56,.024,.185),Color("f7a43a")).rotation.y=a
 	for p in [Vector3(-18,.91,4),Vector3(1,.91,-17),Vector3(18,.91,-4)]:
-		var chip=slab(p,Vector3(.28,.4,.065),Color("5ae4ff"))
-		chip.material_override.emission_enabled=true
-		chip.material_override.emission=Color("55e4ff")
+		var chip=piece("fieldcase",p,0.,Vector3.ONE*.84)
+		var glow=light(p+Vector3.UP*.55,Color("55e4ff"),3.8,1.8)
+		glow.reparent(chip,true)
 		logs.append(chip)
 	if not briefing:nav()
 

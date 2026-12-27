@@ -129,7 +129,7 @@ func play(p,width,height):
 	var g=game
 	var tint=Color("a7f969") if p.zombie else AMBER
 	var center=Vector2(width,height)*.5
-	if p.zombie:bar(0,0,width,height,Color(.11,.38,.16,.085))
+	if p.zombie:bar(0,0,width,height,Color(.10,.32,.15,.105))
 	if p.hurt>0:bar(0,0,width,height,Color(.92,.03,.01,p.hurt*.52))
 	var key_y=height-39.
 	label("%03d"%ceili(p.hp+p.shield),42,key_y,49,SNOW,0,BOLD,true)
@@ -139,7 +139,7 @@ func play(p,width,height):
 	var skill=p.SKILLS[p.role]+("   %ds"%ceili(p.cooldown) if p.cooldown>0 else "   /   READY")
 	label(skill,44,key_y-58,18,SLATE if p.cooldown else tint,0,BOLD,true)
 	var right=width-41
-	if g.controls_io.touch_mode:right=width-252
+	if g.controls_io.touch_mode:right=width-526
 	if p.zombie:
 		for j in 3:stripe(right-44+16*j,key_y-38,10,43-j*5,tint)
 		label("TALONS",right-60,key_y,35,SNOW,1,BOLD,true)
